@@ -37,6 +37,22 @@ export function demoPolicy(minutes: number): DemoPolicy {
   };
 }
 
+/** How a demo class was started (stored as policy.demo_kind; older demos have none). */
+export const DEMO_KINDS = ["recorded", "live", "website"] as const;
+export type DemoKind = (typeof DEMO_KINDS)[number];
+
+export const DEMO_KIND_LABEL: Record<DemoKind | "demo", string> = {
+  recorded: "Recorded videos",
+  live: "Live phones",
+  website: "Started on the website",
+  demo: "Demo (before labels)",
+};
+
+export function demoKind(policy: unknown): DemoKind | "demo" {
+  const k = policy && typeof policy === "object" ? (policy as Record<string, unknown>).demo_kind : undefined;
+  return typeof k === "string" && (DEMO_KINDS as readonly string[]).includes(k) ? (k as DemoKind) : "demo";
+}
+
 /** Merges the demo overrides over the session's policy (keeps every other key). */
 export function withDemoPolicy(policy: unknown, minutes: number): Record<string, unknown> {
   const base = policy && typeof policy === "object" && !Array.isArray(policy) ? (policy as Record<string, unknown>) : {};

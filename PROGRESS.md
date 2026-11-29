@@ -358,3 +358,6 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
   edge runs the final check by itself in the last 60 s. Live demo with phones: demo\START-LIVE-DEMO.bat
   (python -m edge.demo --live 5|10|15). Camera roles: Operator page choice > .env GATE/INSIDE_CAMERA_SOURCE > found on
   Wi-Fi (first = door). Browser-checked: Demo page End class button + start/end (local, test admin).
+- 2026-11-30 demo classes are labelled by how they started (class_sessions.policy.demo_kind: recorded / live / website;
+  edge sends kind with /sessions/demo-class). Admin -> Demo -> Demo history shows a Type column + Dashboard link.
+  The 6 demo classes of 2026-11-29 were labelled from the laptop logs (5 recorded, 1 website).

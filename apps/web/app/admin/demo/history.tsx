@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Empty, Panel } from "@/components/dash";
 import { createClient } from "@/lib/supabase/server";
-import { demoTally as tally } from "@/lib/demo";
+import { DEMO_KIND_LABEL, demoKind, demoTally as tally } from "@/lib/demo";
 import { fmtSeoul } from "@/lib/time";
 
 const SHOW = 30;
@@ -11,7 +11,7 @@ export async function DemoHistory() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("class_sessions")
-    .select("id, state, starts_at, ends_at, final_check, sections(section_no, courses(code)), attendance(status, flags)")
+    .select("id, state, starts_at, ends_at, final_check, policy, sections(section_no, courses(code)), attendance(status, flags)")
     .eq("is_makeup", true)
     .eq("is_simulation", false)
     .in("state", ["ended", "locked"])
@@ -29,6 +29,7 @@ export async function DemoHistory() {
               <tr>
                 <th className="py-1 pr-3 font-medium">When</th>
                 <th className="px-2 py-1 font-medium">Class</th>
+                <th className="px-2 py-1 font-medium">Type</th>
                 <th className="px-2 py-1 font-medium">Length</th>
                 <th className="px-2 py-1 font-medium">Present</th>
                 <th className="px-2 py-1 font-medium">Late</th>
@@ -47,14 +48,16 @@ export async function DemoHistory() {
                   <tr key={s.id}>
                     <td className="whitespace-nowrap py-2 pr-3">{fmtSeoul(s.starts_at, "MMM d, HH:mm")}</td>
                     <td className="px-2">{s.sections?.courses?.code}-{s.sections?.section_no}</td>
+                    <td className="whitespace-nowrap px-2">{DEMO_KIND_LABEL[demoKind(s.policy)]}</td>
                     <td className="px-2">{minutes} min</td>
                     <td className="px-2 text-emerald-600 dark:text-emerald-400">{t.present}</td>
                     <td className="px-2 text-amber-600 dark:text-amber-400">{t.late}</td>
                     <td className="px-2 text-red-600 dark:text-red-400">{t.absent}</td>
                     <td className="px-2">{t.left}</td>
                     <td className="px-2">{fc?.people_in_room ?? "—"}</td>
-                    <td className="px-2 text-right">
-                      <Link href={`/sessions/${s.id}`} className="rounded-lg border px-2.5 py-1 text-xs font-medium hover:bg-muted">Open</Link>
+                    <td className="whitespace-nowrap px-2 text-right">
+                      <Link href={`/sessions/${s.id}`} className="rounded-lg border px-2.5 py-1 text-xs font-medium hover:bg-muted">Open</Link>{" "}
+                      <Link href={`/sessions/${s.id}/dashboard`} className="rounded-lg border px-2.5 py-1 text-xs font-medium hover:bg-muted">Dashboard</Link>
                     </td>
                   </tr>
                 );

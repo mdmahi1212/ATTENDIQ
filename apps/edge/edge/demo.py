@@ -255,7 +255,7 @@ def live_demo(a: argparse.Namespace) -> int:
         cfg = load_yaml(env.edge_config_path)
         api = EdgeApi(env.api_base_url, env.edge_device_key)
         try:
-            started = api.demo_class(a.section, a.live)
+            started = api.demo_class(a.section, a.live, "live")
         except EdgeApiError as e:
             if e.status == 409:
                 return fail("A class is already running in this room. End it on the website (or wait), then start again.")

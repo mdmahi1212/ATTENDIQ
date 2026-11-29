@@ -75,9 +75,11 @@ class EdgeApi:
     def demo_session(self, started_minutes_ago: int, minutes: int) -> dict[str, Any]:
         return self._call("POST", "/sessions/demo", json={"started_minutes_ago": started_minutes_ago, "minutes": minutes}).json()
 
-    def demo_class(self, section: str, minutes: int) -> dict[str, Any]:
-        """Edge only: start a short real demo class (5 / 10 / 15 min) for a section in this device's room."""
-        return self._call("POST", "/sessions/demo-class", json={"section": section, "minutes": minutes}).json()
+    def demo_class(self, section: str, minutes: int, kind: str = "recorded") -> dict[str, Any]:
+        """Edge only: start a short real demo class (5 / 10 / 15 min) for a section in this device's room.
+        kind: "recorded" (videos) or "live" (phones) - shown in Admin -> Demo -> Past demo classes."""
+        body = {"section": section, "minutes": minutes, "kind": kind}
+        return self._call("POST", "/sessions/demo-class", json=body).json()
 
     def final_check(self, session_id: str, result: dict[str, Any]) -> dict[str, Any]:
         """Edge only: what the room camera saw in the final room check (the professor is ending the class)."""

@@ -21,7 +21,7 @@ export const startDemoClass = formAction({
   run: async ({ id, length }, { supabase }) => {
     const { data: section } = check(await supabase.from("sections").select("room_id").eq("id", id).single());
     if (!section?.room_id) return { ok: false, message: "Give the section a room first." };
-    const { minutes } = await start(createAdminClient(), { sectionId: id, roomId: section.room_id, length });
+    const { minutes } = await start(createAdminClient(), { sectionId: id, roomId: section.room_id, length, kind: "website" });
     return `${length === "full" ? "Full" : `${minutes}-minute demo`} class started (${minutes} min). Cameras and the laptop pick it up within seconds.`;
   },
 });

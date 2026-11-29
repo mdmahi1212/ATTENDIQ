@@ -361,3 +361,7 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
 - 2026-11-30 demo classes are labelled by how they started (class_sessions.policy.demo_kind: recorded / live / website;
   edge sends kind with /sessions/demo-class). Admin -> Demo -> Demo history shows a Type column + Dashboard link.
   The 6 demo classes of 2026-11-29 were labelled from the laptop logs (5 recorded, 1 website).
+- 2026-11-30 Admin -> Demo -> Demo history -> Report (/admin/demo/<id>): totals, final room check (kept after the class
+  ends), every student with how/when marked + flags + note, and a plain-language event log (door in/out, returns, room
+  sightings, unknown faces, verify requests, professor alerts) from edge_events + notifications (lib/demo-report.ts,
+  tested). Browser-checked on session 48cc9978.

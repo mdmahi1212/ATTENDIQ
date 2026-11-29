@@ -56,7 +56,7 @@ export async function DemoHistory() {
                     <td className="px-2">{t.left}</td>
                     <td className="px-2">{fc?.people_in_room ?? "—"}</td>
                     <td className="whitespace-nowrap px-2 text-right">
-                      <Link href={`/sessions/${s.id}`} className="rounded-lg border px-2.5 py-1 text-xs font-medium hover:bg-muted">Open</Link>{" "}
+                      <Link href={`/admin/demo/${s.id}`} className="rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground">Report</Link>{" "}
                       <Link href={`/sessions/${s.id}/dashboard`} className="rounded-lg border px-2.5 py-1 text-xs font-medium hover:bg-muted">Dashboard</Link>
                     </td>
                   </tr>
@@ -64,7 +64,7 @@ export async function DemoHistory() {
               })}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-muted-foreground">Last {SHOW} finished demo classes. Open one to see every student, the events and the final room check.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Last {SHOW} finished demo classes. Press Report to see every student, who left, the final room check and everything that happened, in order.</p>
         </div>
       )}
     </Panel>

@@ -1,0 +1,33 @@
+1. report- report not right,,,,maybe counting all entries in a class session as a attendance,,like counting 3 or 4 recognition as separate attendance
+
+
+
+bowlsemse
+
+
+when your limit resets;
+rules- always follow instrucctions, use your brain properly, dont get in a loop,,do step by step, i dont have much time so do everything fast in one session, dont need unnessesary txts after ever task,,,mplete the whole and give summary, you have to do whatever you need to do to minimize the token consumption to the minimum but keeping quality 110 perccent
+
+1.C:\dev\alt\bowlsense-main ( its a similar project, i like the system of this one,,,tryyy to integrate this with mine,,,(dont change my video lab its okayy)--- keep everything which is better in my one,,,,it is a little small project accuracy low,,, but i like the sstems the programs , menus etc, you have to select which one is better in every section,,then combine both and mmake a beast system.
+
+ 1. i found so many errors and bugs that seriouslyyy crashing the system or its totally useless,,like there are problems with selecting the bowler before analyzing, it asks to select the bowler,,the person having the most speed  or movement in the whole video is bowler ,,,you can improve it more wit detection it ask me to select and if i slect it shows analyzing then it fails and again asks,,whats the problem fix this,, then  release point detection, release point angle detection, legality illegality detection, even in some placces it does math wrong ly, it shows angle at release is 170 then shows illegaland and sometimes the oposite, sometimes it detects the bowling arm wrong,,,so many mistakes,  i want you to solve all the problems, find all the problems even exccept this onle ,,i dont have much time fixx all the issues please,, 2.. plaease do everything you have to do to improve the accuracy to max level,like if ou have to install more powerful models do,,if need more models do,,do whatevver you want but i need results, 3. there are so manyy things that always shows 0 i mean in no session i see them changing if there are hardcoded things make them work actuually if they dont cchange depending on videos then remove the fetuures that cannot be detected from videos, 3. upgrade our rules,, we have to work with rules and training at the same time,,,follow rules strictly,,like rules for deteccting reelease point,,,angle detecction etc,,,(Under ICC regulations, a bowler's elbow extension must not exceed 15° between the arm's horizontal position and the point of ball release.
+For example:
+
+* 0°: No elbow extension.
+* 10°: Within the permitted limit.
+* 15°: Maximum permitted extension.
+* 20°: Exceeds the permitted limit.
+
+How our CricketBowler AI could measure it:
+\[ \theta = \cos^{-1}\left(\frac{(S-E)\cdot(W-E)}{|S-E||W-E|}\right) \]
+Where:
+
+* S = Shoulder
+* E = Elbow
+* W = Wrist
+
+However, the change in elbow angle during the delivery matters, not just one static angle. A 2D YOLO pose estimate cannot establish an official illegal-action verdict.),
+4. always show actual accuracy and data in the model section and evverhere,,dont show false data 5. in the compare session page it should work like first- one session vs a standard session 2nd- a session vvs another session , one at left side one at right side,,,there will be comaparison of two session with everything all scores and at the top the video studios there will be comparios of two sessions,,difference of two sessions,,,what improved etc,,and the coach will give review of comparison automatically
+
+5. the ui looks so unprofessional and cheap,,, change the ui please make it interactive, dynamic and ver professionally built ,,,no one should guess its ai made ( use glassmorphism i dont know what use best web designs and animations..) the skeleton and cartoons in the frontend design looks so cheap add animations, real animmations, be professional bro 
+6.

@@ -37,12 +37,15 @@ class EmbedResult:
     reason: str | None = None
     live: bool | None = None  # None = liveness not evaluated (addon off) or the crop was rejected
     live_score: float | None = None
+    embedding_v2: list[float] | None = None  # antelopev2 glintr100 (more accurate); None when that model is off
 
     def to_dict(self) -> dict[str, object]:
         out: dict[str, object] = {"ok": self.ok, "det_score": self.det_score, "face_px": self.face_px, "blur": self.blur,
                                   "live": self.live, "live_score": self.live_score}
         if self.embedding is not None:
             out["embedding"] = self.embedding
+        if self.embedding_v2 is not None:
+            out["embedding_v2"] = self.embedding_v2
         if self.reason is not None:
             out["reason"] = self.reason
         return out
@@ -99,4 +102,10 @@ def evaluate(img: np.ndarray, faces: Sequence[DetectedFace], limits: Limits) -> 
     emb = np.asarray(face.normed_embedding, dtype=np.float32)
     if emb.shape != (512,) or not np.all(np.isfinite(emb)):
         return EmbedResult(ok=False, reason="bad_embedding", **base)
-    return EmbedResult(ok=True, embedding=[round(float(v), 6) for v in emb], **base)
+    v2 = getattr(face, "embedding_v2", None)
+    v2_list = None
+    if v2 is not None:
+        e2 = np.asarray(v2, dtype=np.float32)
+        if e2.shape == (512,) and np.all(np.isfinite(e2)):
+            v2_list = [round(float(v), 6) for v in e2]
+    return EmbedResult(ok=True, embedding=[round(float(v), 6) for v in emb], embedding_v2=v2_list, **base)

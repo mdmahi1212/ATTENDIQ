@@ -70,12 +70,16 @@ def run(detector, gallery_data: dict, crop: np.ndarray) -> list[Envelope]:  # no
     return events
 
 
+def entry(sid: str, emb) -> dict:  # noqa: ANN001
+    """Gallery row like session_gallery: v1 (buffalo_l) + v2 (glintr100) when the detector produced both."""
+    return {"id": sid, "embeddings": [emb[:512].tolist()], "embeddings_v2": [emb[512:].tolist()] if len(emb) > 512 else []}
+
+
 def test_enrolled_face_walking_in_is_recognised(detector, faces) -> None:  # noqa: ANN001
     import cv2
 
     enrolled = detector(cv2.flip(faces[0], 1))[0].embedding  # "enrollment" photo: mirrored copy
-    gallery = {"students": [{"id": "stu-0", "embeddings": [enrolled.tolist()]},
-                            {"id": "stu-1", "embeddings": [detector(faces[1])[0].embedding.tolist()]}]}
+    gallery = {"students": [entry("stu-0", enrolled), entry("stu-1", detector(faces[1])[0].embedding)]}
     evs = run(detector, {"students": gallery["students"]}, faces[0])
     kinds = [e.event_type.value for e in evs]
     assert kinds == ["GATE_PERSON_IN", "GATE_ENTRY_RECOGNISED"], kinds
@@ -83,6 +87,6 @@ def test_enrolled_face_walking_in_is_recognised(detector, faces) -> None:  # noq
 
 
 def test_face_not_in_gallery_is_unknown(detector, faces) -> None:  # noqa: ANN001
-    gallery = {"students": [{"id": "stu-1", "embeddings": [detector(faces[1])[0].embedding.tolist()]}]}
+    gallery = {"students": [entry("stu-1", detector(faces[1])[0].embedding)]}
     kinds = [e.event_type.value for e in run(detector, gallery, faces[0])]
     assert kinds == ["GATE_PERSON_IN", "GATE_ENTRY_UNKNOWN"], kinds

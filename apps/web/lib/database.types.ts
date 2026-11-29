@@ -612,6 +612,7 @@ export type Database = {
         Row: {
           created_at: string
           embedding: string
+          embedding_v2: string | null
           id: number
           pose: string | null
           quality: number | null
@@ -620,6 +621,7 @@ export type Database = {
         Insert: {
           created_at?: string
           embedding: string
+          embedding_v2?: string | null
           id?: number
           pose?: string | null
           quality?: number | null
@@ -628,6 +630,7 @@ export type Database = {
         Update: {
           created_at?: string
           embedding?: string
+          embedding_v2?: string | null
           id?: number
           pose?: string | null
           quality?: number | null
@@ -1551,6 +1554,10 @@ export type Database = {
       match_face: {
         Args: { p_embedding: string; p_student: string }
         Returns: number
+      }
+      match_face_best: {
+        Args: { p_embedding: string; p_embedding_v2?: string; p_student: string }
+        Returns: Json
       }
       match_face_any: {
         Args: { p_embedding: string; p_exclude: string }

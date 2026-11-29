@@ -63,3 +63,12 @@ def test_liveness_verdict_is_reported_not_enforced_here() -> None:
     assert rejected.to_dict()["live"] is None
     off = evaluate(img, [FakeFace(box, 0.9)], limits).to_dict()  # addon disabled
     assert off["live"] is None and off["live_score"] is None
+
+
+def test_second_model_embedding_is_returned_when_present() -> None:
+    face = FakeFace(np.array([10, 10, 300, 300]), 0.9)
+    r = evaluate(sharp_image(), [face], LIM)
+    assert r.ok and r.embedding_v2 is None and "embedding_v2" not in r.to_dict()
+    face.embedding_v2 = np.ones(512, dtype=np.float32) / np.sqrt(512)  # type: ignore[attr-defined]
+    r = evaluate(sharp_image(), [face], LIM)
+    assert r.ok and len(r.to_dict()["embedding_v2"]) == 512  # type: ignore[arg-type]

@@ -25,6 +25,7 @@ export const faceApiResultSchema = z.array(
   z.object({
     ok: z.boolean(),
     embedding: z.array(z.number()).length(512).optional(),
+    embedding_v2: z.array(z.number()).length(512).optional(), // antelopev2 glintr100 (more accurate model)
     det_score: z.number().nullable().optional(),
     face_px: z.number().nullable().optional(),
     blur: z.number().nullable().optional(),
@@ -48,7 +49,7 @@ export function meanVector(vs: number[][]): number[] {
   return normalise(out.map((x) => x / vs.length));
 }
 
-export type Kept = { index: number; pose: string; embedding: number[]; det_score: number };
+export type Kept = { index: number; pose: string; embedding: number[]; embedding_v2?: number[]; det_score: number };
 export type Dropped = { index: number; pose: string; reason: string };
 
 /**
@@ -62,7 +63,7 @@ export function selectEmbeddings(results: FaceApiResult[], poses: string[], requ
     const pose = poses[index] ?? "unknown";
     if (!r.ok || !r.embedding) dropped.push({ index, pose, reason: r.reason ?? "rejected" });
     else if (requireLive && r.live !== true) dropped.push({ index, pose, reason: r.live === false ? "not_live" : "liveness_unclear" });
-    else kept.push({ index, pose, embedding: r.embedding, det_score: r.det_score ?? 0 });
+    else kept.push({ index, pose, embedding: r.embedding, embedding_v2: r.embedding_v2, det_score: r.det_score ?? 0 });
   });
   if (kept.length >= 2) {
     const mean = meanVector(kept.map((k) => k.embedding));

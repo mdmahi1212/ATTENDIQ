@@ -99,11 +99,11 @@ export async function POST(request: NextRequest) {
 
   const { data: stored, error } = await admin.rpc("store_face_enrollment", {
     p_student: user.id,
-    p_embeddings: kept.map((k) => ({ embedding: k.embedding, quality: k.det_score, pose: k.pose })),
+    p_embeddings: kept.map((k) => ({ embedding: k.embedding, embedding_v2: k.embedding_v2 ?? null, quality: k.det_score, pose: k.pose })),
     p_status: decision.status,
     p_note: note ?? `self-enrolled: ${kept.length} photos, liveness ${meta.data.liveness.challenges.join("/")}`,
     p_replace: true,
-    p_model: FACE_MODEL_VERSION,
+    p_model: kept.every((k) => k.embedding_v2) ? `${FACE_MODEL_VERSION}+glintr100` : FACE_MODEL_VERSION,
   });
   if (error) {
     console.error(JSON.stringify({ at: "face.enroll", step: "store", message: error.message }));

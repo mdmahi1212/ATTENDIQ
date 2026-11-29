@@ -298,3 +298,17 @@ describe("face-api URL publishing", () => {
     }
   });
 });
+
+describe("dual-model enrollment (buffalo_l + glintr100)", () => {
+  it("keeps the second-model embedding with each kept photo", () => {
+    const e = normalise(Array.from({ length: 512 }, (_, i) => Math.sin(i + 1)));
+    const e2 = normalise(Array.from({ length: 512 }, (_, i) => Math.cos(i + 1)));
+    const results: FaceApiResult[] = [
+      { ok: true, embedding: e, embedding_v2: e2, det_score: 0.9, live: true },
+      { ok: true, embedding: e, det_score: 0.8, live: true }, // face-api without the v2 model
+    ];
+    const { kept } = selectEmbeddings(results, ["front", "left"]);
+    expect(kept[0].embedding_v2).toEqual(e2);
+    expect(kept[1].embedding_v2).toBeUndefined();
+  });
+});

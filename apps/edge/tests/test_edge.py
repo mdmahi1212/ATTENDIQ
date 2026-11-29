@@ -494,3 +494,17 @@ def test_decision_refuses_a_contested_identity() -> None:
     crops = [near(a, 0.9, 31), near(a, 0.9, 32), near(b, 0.9, 33), near(b, 0.9, 34)]
     assert not decide(crops, g, th).recognised  # 2 vs 2: contested
     assert decide(crops[:2] + [near(b, 0.9, 33)], g, th, [1.0, 1.0, 0.3]).recognised  # b's crop is low quality
+
+
+def test_gallery_scores_with_v2_where_the_student_has_it() -> None:
+    a1, a2, b1 = unit(41), unit(42), unit(43)
+    g = Gallery()
+    g.load({"students": [{"id": "a", "embeddings": [a1.tolist()], "embeddings_v2": [a2.tolist()]},
+                         {"id": "b", "embeddings": [b1.tolist()]}]})
+    assert g.v2_students == {"a"}
+    # v1 part looks like b, but a's v2 part is a near-perfect match: a wins on the stronger model.
+    live = np.concatenate([near(b1, 0.5, 44), near(a2, 0.95, 45)])
+    m = g.match(live)
+    assert m.student_id == "a" and m.score > 0.9
+    assert g.match(near(b1, 0.9, 46)).student_id == "b"  # 512-d (v1 only) still works
+    assert g.match(np.ones(700, dtype=np.float32)).student_id is None  # wrong size: ignored, no crash

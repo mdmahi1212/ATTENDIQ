@@ -332,3 +332,10 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
 - reset_demo(): DELETE needs WHERE under PostgREST (migration 20261129071748). Demo data reset (22 ad-hoc sessions).
 - Not done: threshold calibration on real door/room footage (needs enrolled embeddings exported; the export was blocked by a permission check).
 - Edge tests 90, ruff clean. NOT yet run in a live/recorded demo.
+- 2026-11-29 second face recogniser (user decision: keep both): antelopev2 glintr100 (ResNet-100, Glint360K) next to
+  buffalo_l. face-api returns `embedding_v2`; enrollment stores both per photo (`face_embeddings.embedding_v2`,
+  migration 20261129111847); `session_gallery` sends `embeddings_v2`; self-verify uses `match_face_best` (v2 when the
+  student has it); edge live faces are v1++v2 (1024-d) and edge.gallery scores v2 per student when available.
+  Model file apps/face-api/models/models/antelopev2/glintr100.onnx (official insightface v0.7 release, not in git).
+  Students must re-enroll once to get v2. Thresholds unchanged (0.45) - calibrate on real footage. Edge 91, face-api 21,
+  web 156 tests; tsc/lint/build ok. YOLO11x kept (largest YOLO11).

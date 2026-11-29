@@ -22,7 +22,7 @@ Where this file and the spec disagree, THIS FILE wins (it contains later correct
 | Web (all portals + API routes) | Next.js (App Router, TypeScript strict), Tailwind, shadcn/ui, PWA, deployed on Vercel |
 | Auth / DB / Realtime / Storage | Supabase (Postgres + pgvector + PostGIS + pg_cron + pg_net), RLS on every table |
 | Supabase client in Next.js | `@supabase/ssr` (NOT the deprecated auth-helpers) |
-| Face embeddings | `apps/face-api`: Python 3.11 FastAPI + InsightFace `buffalo_l` (CPU, onnxruntime). **Stateless compute only**: images in → embeddings + quality out. It has NO database credentials. |
+| Face embeddings | `apps/face-api`: Python 3.11 FastAPI + InsightFace `buffalo_l` + antelopev2 `glintr100` second recogniser (user decision 2026-11-29: both stored per photo as `embedding` / `embedding_v2`; matching uses v2 when the student has it, else v1) (CPU, onnxruntime). **Stateless compute only**: images in → embeddings + quality out. It has NO database credentials. |
 | Edge AI | `apps/edge`: Python 3.11, OpenCV, InsightFace (gate), Ultralytics **YOLO11x** (inside count; user decision 2026-11-22, was YOLOv8n — kept as the light fallback); the edge's YOLO11x and InsightFace both run on the NVIDIA GPU when available (`apps/edge/requirements-gpu.txt`, `device: auto`), else CPU |
 | IoT messaging | MQTT (Mosquitto on the laptop). Edge publishes → `apps/ingest` subscribes → POSTs batches to Next.js `/api/edge/v1/events` with a device key |
 | Push | Web Push (VAPID) with the `web-push` npm package inside a Next.js **Node runtime** route. Triggered by a Supabase database webhook on `notifications` insert. In-app inbox via Realtime is the fallback. |

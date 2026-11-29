@@ -87,9 +87,15 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/verify/
     passiveLive = r?.live ?? null;
     liveScore = r?.live_score ?? null;
     if (r?.ok && r.embedding) {
-      const { data: sim, error } = await admin.rpc("match_face", { p_student: user.id, p_embedding: JSON.stringify(r.embedding) });
+      // The more accurate model (glintr100) when the student enrolled with it, else buffalo_l.
+      const { data: best, error } = await admin.rpc("match_face_best", {
+        p_student: user.id,
+        p_embedding: JSON.stringify(r.embedding),
+        ...(r.embedding_v2 ? { p_embedding_v2: JSON.stringify(r.embedding_v2) } : {}),
+      });
       if (error) throw new Error(error.message);
-      faceScore = sim ?? null;
+      const parsed = z.object({ score: z.number().nullable() }).safeParse(best);
+      faceScore = parsed.success ? parsed.data.score : null;
     }
   } catch (e) {
     const code = e instanceof FaceApiError ? e.code : "error";

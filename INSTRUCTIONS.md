@@ -5,6 +5,8 @@ Accounts and passwords are NOT written here (this repo is public): use the ones 
 
 ---
 
+> **2026-11-29: more accurate face model (glintr100).** Every student (Mahi and Fahim too) must do **Face enrollment once more** on their phone with the face API running; until then they are matched with the old model. The model file is in `apps/face-api/models/models/antelopev2/` (not in git).
+
 ## 1. Tomorrow: film the demo videos (5 people, 2 phones, about 9Â½ min)
 
 ### Before filming (do this first, about 5 min per new person)

@@ -354,3 +354,7 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
   Backfill fixed: per-track identity with purity check (a clothing group had mixed Fahad + Nahid); calibration re-run.
   End-to-end 5-min video demo (session 48cc9978): all 8 students correct vs the last room frame (4 present, jidan +
   Nahid left, 2 not in the video). Edge 98 tests.
+- 2026-11-29 End class on the Live dashboard + Admin -> Demo "Running now" (same endSession: final room check first);
+  edge runs the final check by itself in the last 60 s. Live demo with phones: demo\START-LIVE-DEMO.bat
+  (python -m edge.demo --live 5|10|15). Camera roles: Operator page choice > .env GATE/INSIDE_CAMERA_SOURCE > found on
+  Wi-Fi (first = door). Browser-checked: Demo page End class button + start/end (local, test admin).

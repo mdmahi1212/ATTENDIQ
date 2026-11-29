@@ -565,7 +565,7 @@ def main(argv: list[str] | None = None) -> int:
                     ends = (s or {}).get("ends_at")
                     if s and ends and final_seen.get(str(s["id"]) + ":auto") is None and not final.running:
                         left_s = (datetime.fromisoformat(str(ends).replace("Z", "+00:00")) - server_now()).total_seconds()
-                        if 0 < left_s <= final.window_s + 20:
+                        if 0 < left_s <= 60:  # the last minute: ~30 s window, result ~30 s before the end
                             final_seen[str(s["id"]) + ":auto"] = "auto"
                             final.start(time.monotonic())
                             log.info("final room check started (%.0f s before the scheduled end)", left_s)

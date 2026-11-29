@@ -157,7 +157,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-face-api", action="store_true", help="do not start the face API")
     ap.add_argument("--no-browser", action="store_true", help="do not open the browser")
     ap.add_argument("--setup", action="store_true", help="only send a picture from each video to draw the geometry on")
+    ap.add_argument("--live", type=int, choices=(5, 10, 15), metavar="MIN",
+                    help="live demo with the phones (no videos): start a 5, 10 or 15 minute demo class and run the edge")
     a = ap.parse_args(argv)
+    if a.live:
+        return live_demo(a)
 
     pairs = find_pairs(Path(a.folder))
     if not pairs:
@@ -219,6 +223,52 @@ def main(argv: list[str] | None = None) -> int:
         from edge.__main__ import main as edge_main
 
         return edge_main(["--direct", "--demo", "--video", str(pair.door), "--room-video", str(pair.room)])
+    finally:
+        print(f"\nLog saved: {log_path}")
+        sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__
+        log_file.close()
+
+
+def live_demo(a: argparse.Namespace) -> int:
+    """Demo class with the real cameras: the edge uses the door / room cameras chosen on the website (Operator), else
+    GATE/INSIDE_CAMERA_SOURCE in apps/edge/.env, else the phones it finds on the Wi-Fi (first = door, next = room)."""
+    if not (EDGE_DIR / ".env").exists():
+        return fail(f"{EDGE_DIR / '.env'} is missing (device key + website address). See apps\\edge\\.env.example.")
+    LOGS.mkdir(parents=True, exist_ok=True)
+    log_path = LOGS / f"live-demo-{datetime.now():%Y%m%d-%H%M%S}.txt"
+    log_file = log_path.open("w", encoding="utf-8")
+    sys.stdout = Tee(sys.__stdout__, log_file)  # type: ignore[assignment]
+    sys.stderr = Tee(sys.__stderr__, log_file)  # type: ignore[assignment]
+    try:
+        print(f"AttendIQ LIVE demo (phones, no videos)\n  length : {a.live}-minute class for {a.section}\n"
+              f"  log    : {log_path}\n")
+        if not a.no_face_api and not port_open(FACE_API_PORT):
+            print(f"Starting the face API (port {FACE_API_PORT}) in its own window (phones verify through it) ...")
+            subprocess.Popen(  # noqa: S603 - our own script, fixed arguments
+                ["powershell", "-ExecutionPolicy", "Bypass", "-File", str(REPO / "scripts" / "start-face-api.ps1"),
+                 "-Port", str(FACE_API_PORT)],
+                cwd=str(REPO), creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+        from attendiq_common.api import EdgeApi, EdgeApiError
+        from edge.config import Env, load_yaml
+
+        env = Env()  # type: ignore[call-arg]
+        cfg = load_yaml(env.edge_config_path)
+        api = EdgeApi(env.api_base_url, env.edge_device_key)
+        try:
+            started = api.demo_class(a.section, a.live)
+        except EdgeApiError as e:
+            if e.status == 409:
+                return fail("A class is already running in this room. End it on the website (or wait), then start again.")
+            return fail(f"Could not start the class on the website: {e}")
+        session_id = started["session_id"]
+        print(f"Class started on the website: {a.live} min, session {session_id[:8]}. Close this window after the class.")
+        if not a.no_browser:
+            urls = [f"http://{cfg.liveview.host}:{cfg.liveview.port}",
+                    f"{env.api_base_url.rstrip('/')}/sessions/{session_id}/dashboard"]
+            threading.Thread(target=lambda: (time.sleep(8), [webbrowser.open(u) for u in urls]), daemon=True).start()
+        from edge.__main__ import main as edge_main
+
+        return edge_main(["--direct"])
     finally:
         print(f"\nLog saved: {log_path}")
         sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__

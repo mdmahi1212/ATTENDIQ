@@ -7,6 +7,7 @@ import { StateBadge } from "@/components/state-badge";
 import { DEMO_LENGTHS, demoPolicy, describeDemo, fullClassMinutes } from "@/lib/demo";
 import { createClient } from "@/lib/supabase/server";
 import { fmtSeoul, seoulToday } from "@/lib/time";
+import { endSession } from "@/app/sessions/[id]/actions";
 import { startDemoClass } from "./actions";
 
 export const metadata = { title: "Demo" };
@@ -50,6 +51,8 @@ export default async function DemoPage() {
                 <span className="ml-auto flex gap-2">
                   <Link href={`/sessions/${s.id}`} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground">Open class</Link>
                   <Link href={`/sessions/${s.id}/dashboard`} className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted">Live dashboard</Link>
+                  <RowAction action={endSession} fields={{ session_id: s.id }} label="End class" variant="destructive"
+                    confirm="End this class? The room camera first checks who is in the room (about 40 s); then press End class again." />
                 </span>
               </li>
             ))}
@@ -127,9 +130,9 @@ export default async function DemoPage() {
 
           <Panel title="How to run it">
             <ol className="space-y-3 text-sm">
-              <li className="flex gap-3"><Video className="mt-0.5 size-4 shrink-0 text-primary" /><span><b>Live phones:</b> start the classroom stack on the laptop, then press a length. People walk in front of phone 1 (door) and phone 2 (inside).</span></li>
+              <li className="flex gap-3"><Video className="mt-0.5 size-4 shrink-0 text-primary" /><span><b>Live phones (no videos):</b> double-click <code className="rounded bg-muted px-1 text-xs">{"demo\\START-LIVE-DEMO.bat"}</code> on the laptop and type 5, 10 or 15 (or start the classroom stack, then press a length here). People walk in front of phone 1 (door) and phone 2 (inside).</span></li>
               <li className="flex gap-3"><Clapperboard className="mt-0.5 size-4 shrink-0 text-primary" /><span><b>Recorded videos:</b> run on the laptop, then press a length that covers the videos. Both recordings start together the moment the class goes live.<code className="mt-1 block break-all rounded-lg bg-muted px-2 py-1 text-xs">{VIDEO_CMD}</code></span></li>
-              <li className="flex gap-3"><MonitorPlay className="mt-0.5 size-4 shrink-0 text-primary" /><span>On screen: the live camera view <code className="rounded bg-muted px-1 text-xs">http://127.0.0.1:8090</code> and the class&apos;s <b>Live dashboard</b>.</span></li>
+              <li className="flex gap-3"><MonitorPlay className="mt-0.5 size-4 shrink-0 text-primary" /><span><b>End class</b> (here, on the class page or the live dashboard) runs a final room check first; it also runs by itself in the last minute. On screen: the live camera view <code className="rounded bg-muted px-1 text-xs">http://127.0.0.1:8090</code> and the class&apos;s <b>Live dashboard</b>.</span></li>
             </ol>
           </Panel>
         </div>

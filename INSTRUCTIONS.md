@@ -114,6 +114,16 @@ Manual way (same thing, two steps): `scripts\run-video-demo.ps1 -Door <door.mp4>
 
 ---
 
+## 2b. Live demo with the phones (no videos): ONE double-click
+1. Phones on (IP Webcam), same Wi-Fi as the laptop. Double-click **`demo\START-LIVE-DEMO.bat`**, type **5**, **10** or **15**.
+2. It starts the face API, a demo class of that length, the edge (live cameras) and opens the live view + Live dashboard.
+3. **End class** (Live dashboard, class page or Admin -> Demo) first runs a ~30 s final room check, then press it again to close.
+   Without it the final check runs by itself in the last minute. Close the window after the class.
+
+**Which phone is the door, which the room?** In this order: (1) Operator page on the website: the camera picked as
+*door (gate)* / *room (inside)*; (2) `GATE_CAMERA_SOURCE` / `INSIDE_CAMERA_SOURCE` in `apps\edge\.env`; (3) automatic: the first
+phone found on the Wi-Fi is the door, the next one the room (swap them on the Operator page if wrong). Recorded demo: `door*` / `room*` file names.
+
 ## 3. Real classes and live demos with the phones: ONE double-click
 
 1. Phone 1: **IP Webcam** â†’ Start server. iPhone: **IP Camera Lite** â†’ server on, main camera. Both on the **same

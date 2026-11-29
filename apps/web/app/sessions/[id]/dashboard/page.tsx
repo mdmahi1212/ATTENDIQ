@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/app-shell";
 import { SimBadge } from "@/components/badges";
 import { StateBadge } from "@/components/state-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { RowAction } from "@/components/form";
+import { endSession } from "../actions";
 import { requireRole } from "@/lib/auth";
 import { insideAt, minutesAgoIso, timeInClass, windowEnd, type DoorEvent } from "@/lib/dashboard";
 import { deviceHealth } from "@/lib/status";
@@ -111,6 +113,8 @@ export default async function SessionDashboardPage({ params }: PageProps<"/sessi
             {session.is_simulation && <SimBadge />}
             <StateBadge state={session.state} />
             {live && <LiveRefresh sessionId={id} />}
+            {live && <RowAction action={endSession} fields={{ session_id: id }} label="End class" variant="destructive"
+              confirm="End this class? The room camera first checks who is in the room (about 40 s); then press End class again." />}
             <Link href={`/sessions/${id}`} className="text-sm underline underline-offset-4">
               Class page
             </Link>

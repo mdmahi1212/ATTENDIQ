@@ -127,13 +127,25 @@ class BodyExitTracker:
             ft, on = self._last_face.get(sid, (-1e9, -1))
             if self._named.get(sid, set()) - {track_id} or (ft > t_out + FACE_FRESH_S and on != track_id):
                 self.stats["out_doubted"] = self.stats.get("out_doubted", 0) + 1
-                ready.append((track_id, who, None))  # someone left, but not this student: still here
+                # Someone left, but not this student (still here). Name the body's OTHER face instead when one
+                # student it showed >= MIN_VOTES times has not been seen since the exit (demo 2026-11-29: Nahid
+                # walked out on a body track that had taken Fahad's name; Fahad stayed at his desk).
+                ready.append((track_id, who, self._other_leaver(who, sid, t_out)))
             elif t - t_out >= self.confirm_s:
                 ready.append((track_id, who, sid))
             else:
                 keep.append((t_out, track_id, who, sid))
         self._pending = keep
         return ready
+
+    def _other_leaver(self, who: _Who, doubted: str, t_out: float) -> str | None:
+        """The student this body really belonged to, if it is clear; else None (reported as 'someone left')."""
+        gone = [(n, s) for s, n in who.votes.items()
+                if s != doubted and n >= MIN_VOTES and self._last_face.get(s, (-1e9, -1))[0] <= t_out + FACE_FRESH_S]
+        if not gone:
+            return None
+        gone.sort(reverse=True)
+        return gone[0][1] if len(gone) == 1 or gone[0][0] > gone[1][0] else None
 
     def flush(self) -> None:
         """Report exits still waiting for confirmation (class ending)."""
@@ -256,7 +268,7 @@ class BodyExitTracker:
             return
         self.stats["out_known" if sid else "out_unknown"] += 1
         extra: dict[str, object] = {}
-        if sid is None and (named := self._identity(who)):
+        if (named := self._identity(who)) and named != sid:
             extra["doubted"] = named  # body was named, but that student is still in the room
         self._report(sid, {"body_track_id": track_id, "via": "body", "face_votes": dict(who.votes), **extra})
 

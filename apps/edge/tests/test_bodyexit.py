@@ -327,3 +327,18 @@ def test_swapped_body_track_another_body_named_the_same_student_cancels_the_name
         tr.update([body(600), body(x)], W, H, 2.0 + k * 0.2, ids=[4, 3])
     tr.update([body(600)], W, H, 30.0, ids=[4])
     assert [sid for sid, _ in reports] == [None]
+
+
+def test_swapped_body_track_names_the_body_s_other_face_who_really_left() -> None:
+    # Demo 2026-11-29: the body walking out carried Fahad's name (B, still at his desk) but had shown Nahid's face (A)
+    # too. A is not seen after the exit -> the exit is A's, not "someone".
+    tr, reports, _ = make()
+    walk(tr, [500, 500], face_emb=near(B, 0.8, 101))
+    walk(tr, [500, 500], face_emb=near(B, 0.8, 102), t0=0.3)
+    walk(tr, [500, 500], face_emb=near(A, 0.8, 103), t0=0.6)  # A's face on the same body, fewer times than B
+    walk(tr, list(range(460, 90, -40)), t0=0.9)
+    tr.faces([FaceDet((575, 120, 625, 180), 0.9, near(B, 0.8, 104))], 6.0)  # B still sitting there
+    tr.update([body(600)], W, H, 6.0)
+    tr.update([body(600)], W, H, 30.0)
+    assert [sid for sid, _ in reports] == ["stu-a"]
+    assert reports[0][1]["doubted"] == "stu-b"

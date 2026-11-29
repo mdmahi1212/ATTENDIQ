@@ -1,6 +1,8 @@
 """Room camera face report (rules B, C, E): who the room camera actually sees during class.
 
 - ROOM_SEEN {student_id}: an enrolled student's face recognised in the room, at most once a minute per student.
+  Confirmed only after CONFIRM_HITS matching frames spread over >= CONFIRM_SPAN_S (several independent looks, not
+  one lucky frame), and never when two faces in the same frame match the same student (identity conflict).
   At the end the database flags door-marked or self-verified students never seen in the room as 'unconfirmed'.
 - ROOM_UNKNOWN_FACE {score}: a clear face that matches nobody in this class, seen in several frames, at most once
   every 2 minutes (a stand-in sitting in for someone?). The professor is alerted. No picture or embedding is sent.
@@ -20,35 +22,57 @@ UNKNOWN_EVERY_S = 120.0
 UNKNOWN_FRAMES = 5  # frames with an unknown clear face ...
 UNKNOWN_WINDOW_S = 10.0  # ... within this many seconds
 UNKNOWN_BELOW = 0.30  # best match clearly below the accept threshold (not a borderline enrolled student)
+CONFIRM_HITS = 3          # matching frames needed ...
+CONFIRM_SPAN_S = 8.0      # ... spread over at least this long ...
+CONFIRM_WINDOW_S = 120.0  # ... within this window
 
 
 class RoomWatcher:
     def __init__(self, gallery: Gallery, thr: Thresholds, seen: Callable[[str], None],
                  unknown: Callable[[float], None], min_face_px: int = 50) -> None:
-        self.gallery, self.thr, self._seen, self._unknown, self.min_face_px = gallery, thr, seen, unknown, min_face_px
+        self.gallery, self.thr, self._seen, self._unknown = gallery, thr, seen, unknown
+        self.min_face_px = min_face_px
         self._last_seen: dict[str, float] = {}
+        self._hits: dict[str, deque[float]] = {}
+        self.conflicts = 0
         self._unknown_frames: deque[float] = deque()
         self._last_unknown = -1e9
 
     def reset(self) -> None:
         self._last_seen.clear()
+        self._hits.clear()
+        self.conflicts = 0
         self._unknown_frames.clear()
         self._last_unknown = -1e9
+
+    def confirm(self, sid: str, t: float) -> bool:
+        """Record one matching frame for sid; True once it has CONFIRM_HITS hits spread over CONFIRM_SPAN_S."""
+        q = self._hits.setdefault(sid, deque())
+        q.append(t)
+        while q and t - q[0] > CONFIRM_WINDOW_S:
+            q.popleft()
+        return len(q) >= CONFIRM_HITS and q[-1] - q[0] >= CONFIRM_SPAN_S
 
     def update(self, faces: Sequence[FaceDet], t: float) -> None:
         if len(self.gallery) == 0:
             return
         unknown_best: float | None = None
+        named: dict[str, int] = {}
         for f in faces:
             if f.embedding is None or f.box[2] - f.box[0] < self.min_face_px:
                 continue
             m = self.gallery.match(f.embedding)
             if m.student_id and m.score >= self.thr.accept and m.margin >= self.thr.margin:
-                if t - self._last_seen.get(m.student_id, -1e9) >= SEEN_EVERY_S:
-                    self._last_seen[m.student_id] = t
-                    self._seen(m.student_id)
+                named[m.student_id] = named.get(m.student_id, 0) + 1
             elif m.score < UNKNOWN_BELOW:
                 unknown_best = m.score if unknown_best is None else max(unknown_best, m.score)
+        for sid, n in named.items():
+            if n > 1:  # two people look like the same student: trust neither in this frame
+                self.conflicts += 1
+                continue
+            if self.confirm(sid, t) and t - self._last_seen.get(sid, -1e9) >= SEEN_EVERY_S:
+                self._last_seen[sid] = t
+                self._seen(sid)
         if unknown_best is None:
             return
         self._unknown_frames.append(t)

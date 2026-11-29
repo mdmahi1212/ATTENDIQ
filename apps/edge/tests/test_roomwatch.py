@@ -53,3 +53,19 @@ def test_a_broken_embedding_is_ignored() -> None:
     w, seen, unknown = make()
     w.update([face(near(A, 0.8, 1))], 0.0)  # seed 1 = A itself -> NaN vector
     assert seen == [] and unknown == []
+
+
+def test_one_lucky_frame_is_not_room_evidence() -> None:
+    w, seen, _ = make()
+    w.update([face(near(A, 0.8, 21))], 0.0)  # a single matching frame
+    w.update([face(near(A, 0.8, 22))], 1.0)  # two frames, 1 s apart: still too little
+    assert seen == []
+    w.update([face(near(A, 0.8, 23))], 9.0)  # third look, spread over 9 s: confirmed
+    assert seen == ["stu-a"]
+
+
+def test_two_faces_matching_one_student_in_a_frame_count_for_neither() -> None:
+    w, seen, _ = make()
+    for k in range(10):
+        w.update([face(near(A, 0.8, 10 + k)), FaceDet((300, 100, 380, 180), 0.9, near(A, 0.8, 50 + k))], k * 2.0)
+    assert seen == [] and w.conflicts == 10

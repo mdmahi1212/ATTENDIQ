@@ -322,3 +322,13 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
 10. **Sync the Windows clock** (it is ~2.5 min slow): Settings -> Time & language -> Date & time -> turn on "Set time automatically" -> "Sync now". The edge corrects for it anyway, but other tools trust the clock.
 11. **Free MQTT port 1883** for the project broker, once, in an ADMIN PowerShell: `Stop-Service mosquitto; Set-Service mosquitto -StartupType Manual` (or always start with `scripts\start-classroom.ps1 -MqttPort 1884`).
 12. Decide when to set **`ENFORCE_MFA=true` in Vercel** (admin/operator two-factor); before that, set up TOTP for your admin account on `/account/security`.
+
+## 2026-11-29 accuracy upgrades (from docs/ATTENDANCE_RULES_UPGRADE.md)
+- Door face tracks: proximity match (face walking up grows too fast for IoU) + body track id link (BoT-SORT ReID body
+  id = one walk-in; different bodies never merged). Door video replay at 5 processed fps: 3 -> 10 of 10 walk-ins.
+- Decision: quality-weighted vote, contested identity (runner-up >= 80 % weight) refused, weighted mean score >= 0.9 x accept.
+- Room camera ROOM_SEEN needs 3 matching frames over >= 8 s (was 1 frame); two faces matching one student in a frame = conflict, ignored.
+- Final room check: faces it recognises are re-sent as ROOM_SEEN, so rule G never marks a hidden-but-present student as left.
+- reset_demo(): DELETE needs WHERE under PostgREST (migration 20261129071748). Demo data reset (22 ad-hoc sessions).
+- Not done: threshold calibration on real door/room footage (needs enrolled embeddings exported; the export was blocked by a permission check).
+- Edge tests 90, ruff clean. NOT yet run in a live/recorded demo.

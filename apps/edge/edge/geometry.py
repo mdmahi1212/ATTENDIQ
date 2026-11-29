@@ -41,3 +41,20 @@ def crossing(history: Sequence[Point], a: Point, b: Point, in_side: int, min_tra
     if (dx * dx + dy * dy) ** 0.5 < min_travel:
         return None
     return "in" if (s1 > 0) == (in_side > 0) else "out"
+
+
+def face_body_keys(faces: list[Box], bodies: list[Box], ids: list[int] | None) -> list[int | None]:
+    """Body track id for each face: the smallest body whose upper half contains the face centre (None if none)."""
+    out: list[int | None] = []
+    for fb in faces:
+        cx, cy = centre(fb)
+        best: tuple[float, int] | None = None
+        for k, b in enumerate(bodies):
+            if ids is None or k >= len(ids) or ids[k] is None:
+                continue
+            if b[0] <= cx <= b[2] and b[1] <= cy <= b[1] + 0.5 * (b[3] - b[1]):
+                area = (b[2] - b[0]) * (b[3] - b[1])
+                if best is None or area < best[0]:
+                    best = (area, int(ids[k]))
+        out.append(best[1] if best else None)
+    return out

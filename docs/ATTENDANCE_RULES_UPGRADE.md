@@ -1,6 +1,6 @@
 # Attendance Rules Upgrade — Automated Attendance System: Final Technical Design
 
-> Proposal from the user (2026-11-29). **Not yet adopted.** Where it differs from the locked decisions in
+> Proposal from the user (2026-11-29). **Partly adopted 2026-11-29** (body-linked door tracks, quality-weighted + conflict-aware decisions, multi-window room evidence, final-check sightings; see PROGRESS.md). The rest is not adopted. Where it differs from the locked decisions in
 > `CLAUDE.md` (Supabase + Next.js API routes instead of FastAPI/Docker, YOLO11x, Web Push, seat/QR self-verify),
 > `CLAUDE.md` still wins until the user approves a change. See "Gap vs current system" at the end.
 

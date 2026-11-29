@@ -94,7 +94,8 @@ class GatePipeline:
         self.memory.clear()
 
     # ------------------------------------------------------------ frames
-    def process(self, faces: list[FaceDet], frame_w: int, frame_h: int, t: float) -> None:
+    def process(self, faces: list[FaceDet], frame_w: int, frame_h: int, t: float,
+                body_keys: list[int | None] | None = None) -> None:
         self.stats["frames"] += 1
         self._t = t
         if self.session_id is None:
@@ -105,7 +106,7 @@ class GatePipeline:
             ok = w >= self.cfg.min_face_px and f.det_score >= self.cfg.min_det_score
             dets.append((f.box, f.det_score, f.embedding if ok else None))
         self.stats["faces"] += len(faces)
-        touched, ended = self.tracker.update(dets, t)
+        touched, ended = self.tracker.update(dets, t, body_keys)
         if self.cfg.live_threshold is not None:
             by_box = {f.box: f.live_score for f in faces if f.live_score is not None}
             for tr in touched:
@@ -139,7 +140,8 @@ class GatePipeline:
             self._event(EventType.GATE_PERSON_IN, {"track_id": tr.track_id})
         else:
             self.stats["out"] += 1
-            d = decide([e for _, e in tr.embeddings], self.gallery, self.cfg.thresholds) if tr.embeddings else None
+            embs, qs = [e for _, e in tr.embeddings], [q for q, _ in tr.embeddings]
+            d = decide(embs, self.gallery, self.cfg.thresholds, qs) if embs else None
             self.report_out(d.student_id if d and d.recognised else None, {"track_id": tr.track_id})
 
     def report_unknown_entry(self, payload: dict[str, Any]) -> None:
@@ -170,7 +172,7 @@ class GatePipeline:
 
     def _decide(self, tr: Track) -> Decision:
         tr.decided = True
-        d = decide([e for _, e in tr.embeddings], self.gallery, self.cfg.thresholds)
+        d = decide([e for _, e in tr.embeddings], self.gallery, self.cfg.thresholds, [q for q, _ in tr.embeddings])
         payload: dict[str, Any] = {"track_id": tr.track_id, "score": d.score, "margin": d.margin, "votes": d.votes,
                                    "crops": d.crops}
         lives = self._live.pop(tr.track_id, [])

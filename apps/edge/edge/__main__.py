@@ -178,6 +178,12 @@ def main(argv: list[str] | None = None) -> int:
         sid = gate.session_id
         if sid is None:
             return
+        # Faces the final check recognised are fresh room sightings: a student only hidden or looking down during
+        # class is then never taken for someone who left (finalize rule G uses the last ROOM_SEEN).
+        for student in result.pop("seen_by_face", []):
+            emit(Envelope(event_type=EventType.ROOM_SEEN, source_device_id=device_id, session_id=sid,
+                          observed_at=server_now(), model_version="buffalo_l / final check",
+                          payload={"student_id": student, "via": "final_check"}))
         try:
             api.final_check(str(sid), result)
             log.info("final room check sent: %s", result)
@@ -382,6 +388,7 @@ def main(argv: list[str] | None = None) -> int:
                                       on_leave=fusion.door_leaving if fusion else None,
                                       leaving_shrinks=cfg.gate.leaving_shrinks)
 
+    from edge.geometry import face_body_keys
     from edge.roommap import room_people
 
     def occupancy_loop(cam: Camera) -> None:
@@ -554,6 +561,7 @@ def main(argv: list[str] | None = None) -> int:
     # ------------------------------------------------------------ main loop
     last_seq, n = -1, 0
     next_body, last_bodies, door_yolo = 0.0, [], None
+    last_body_ids: list[Any] | None = None
     demo_started = False
     if args.demo:
         log.info("demo: waiting for a live class in room %s (start it on the website)", room)
@@ -592,15 +600,16 @@ def main(argv: list[str] | None = None) -> int:
             frame = rotate_frame(frame, rotation)
             faces = detect(frame)
             now = time.monotonic()
-            gate.process(faces, frame.shape[1], frame.shape[0], now)
-            bodies: list[Any] = []
             if door_bodies and now >= next_body:
                 next_body = now + 0.2  # bodies at ~5 fps are enough to follow a walk
                 if door_yolo is None:
                     door_yolo = new_yolo()
                 bodies, body_ids = bodies_with_ids(door_yolo, frame, "door")
                 door_bodies.update(bodies, faces, now, body_ids)
-                last_bodies = bodies
+                last_bodies, last_body_ids = bodies, body_ids
+            # Faces on the same body track are one walk-in, even when the face jumps or is lost for a few frames.
+            keys = face_body_keys([f.box for f in faces], last_bodies, last_body_ids) if last_body_ids else None
+            gate.process(faces, frame.shape[1], frame.shape[0], now, keys)
             if liveview and liveview.due("gate"):
                 from edge.liveview import draw_bodies, draw_faces
 

@@ -466,3 +466,31 @@ def test_recorded_video_keeps_real_time_by_skipping_frames_when_reading_is_slow(
     assert cam.ended
     assert len(reads) <= 22  # ~every 5th frame shown: the 10 s video took ~10 s, not 50 s
     assert now[0] <= 11.5
+
+
+def test_tracker_keeps_one_track_per_body_and_never_joins_two_bodies() -> None:
+    t = IouTracker(near=1.0)
+    a = t.update([((100, 100, 150, 150), 0.9, None)], 0, [7])[0][0].track_id
+    # The face jumps far (lost / turned) but it is on the same body: same walk-in.
+    assert t.update([((300, 260, 400, 360), 0.9, None)], 1, [7])[0][0].track_id == a
+    # A face right next to it on ANOTHER body is someone else, even though it is close.
+    touched, _ = t.update([((300, 260, 400, 360), 0.9, None), ((410, 260, 510, 360), 0.9, None)], 2, [7, 8])
+    assert len({tr.track_id for tr in touched}) == 2
+
+
+def test_face_body_keys_pick_the_body_whose_upper_half_holds_the_face() -> None:
+    from edge.geometry import face_body_keys
+
+    bodies = [(0, 0, 200, 600), (300, 0, 500, 600)]
+    assert face_body_keys([(80, 40, 120, 90), (380, 40, 420, 90), (80, 500, 120, 550)], bodies, [1, 2]) == [1, 2, None]
+    assert face_body_keys([(80, 40, 120, 90)], bodies, None) == [None]
+
+
+def test_decision_refuses_a_contested_identity() -> None:
+    g = Gallery()
+    a, b = unit(1), unit(2)
+    g.load({"students": [{"id": "a", "embeddings": [a.tolist()]}, {"id": "b", "embeddings": [b.tolist()]}]})
+    th = Thresholds(accept=0.45, margin=0.08, min_votes=2)
+    crops = [near(a, 0.9, 31), near(a, 0.9, 32), near(b, 0.9, 33), near(b, 0.9, 34)]
+    assert not decide(crops, g, th).recognised  # 2 vs 2: contested
+    assert decide(crops[:2] + [near(b, 0.9, 33)], g, th, [1.0, 1.0, 0.3]).recognised  # b's crop is low quality

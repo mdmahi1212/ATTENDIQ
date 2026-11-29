@@ -77,8 +77,10 @@ class FinalCheck:
     def result(self, t: float) -> dict[str, Any]:
         """Call with the lock held (or from tests)."""
         counts = self._counts or [0]
-        named = {s for s, n in self._faces.items() if n >= MIN_SIGHTINGS} | self._bodies
+        by_face = {s for s, n in self._faces.items() if n >= MIN_SIGHTINGS}
+        named = by_face | self._bodies
         return {
+            "seen_by_face": sorted(by_face),  # edge-only: re-sent as ROOM_SEEN, never posted with the result
             "count": int(round(statistics.median(counts))),
             "count_max": max(counts),
             "students": sorted(named),

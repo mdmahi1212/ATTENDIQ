@@ -30,18 +30,32 @@ class Decision:
         return self.student_id is not None
 
 
-def decide(embeddings: list[np.ndarray], gallery: Gallery, th: Thresholds) -> Decision:
-    """Accept student X only if >= min_votes crops name X with score >= accept and margin >= margin."""
+def decide(embeddings: list[np.ndarray], gallery: Gallery, th: Thresholds,
+           weights: list[float] | None = None) -> Decision:
+    """Accept student X only if >= min_votes crops name X with score >= accept and margin >= margin, X wins the
+    quality-weighted vote clearly (no other student within 80 % of X's weight), and the quality-weighted mean score
+    of X's crops is >= accept (one lucky crop cannot carry a borderline identity)."""
+    w = weights if weights is not None and len(weights) == len(embeddings) else [1.0] * len(embeddings)
+    w = [max(1e-3, float(x)) for x in w]
     matches: list[Match] = [gallery.match(e) for e in embeddings]
-    good = [m for m in matches if m.student_id and m.score >= th.accept and m.margin >= th.margin]
+    good = [(m, w[i]) for i, m in enumerate(matches) if m.student_id and m.score >= th.accept and m.margin >= th.margin]
     if not good:
         best = max(matches, key=lambda m: m.score, default=Match(None, 0.0, 0.0))
         return Decision(None, round(best.score, 4), round(best.margin, 4), 0, len(embeddings))
-    votes = Counter(m.student_id for m in good)
-    sid, n = votes.most_common(1)[0]
-    mine = [m for m in good if m.student_id == sid]
+    votes = Counter(m.student_id for m, _ in good)
+    weight: dict[str, float] = {}
+    for m, wi in good:
+        weight[str(m.student_id)] = weight.get(str(m.student_id), 0.0) + wi
+    ranked = sorted(weight.items(), key=lambda kv: -kv[1])
+    sid = ranked[0][0]
+    n = votes[sid]
+    mine = [m for m, _ in good if m.student_id == sid]
     top = max(mine, key=lambda m: m.score)
-    if n < th.min_votes or (len(votes) > 1 and votes.most_common(2)[1][1] == n):
+    # Quality-weighted mean similarity to sid over ALL crops of the track (not only the good ones).
+    num = sum(wi * (m.score if m.student_id == sid else 0.0) for m, wi in zip(matches, w, strict=True))
+    agg = num / sum(w)
+    contested = len(ranked) > 1 and ranked[1][1] >= 0.8 * ranked[0][1]
+    if n < th.min_votes or contested or agg < th.accept * 0.9:
         return Decision(None, round(top.score, 4), round(top.margin, 4), n, len(embeddings))
     return Decision(sid, round(top.score, 4), round(top.margin, 4), n, len(embeddings))
 

@@ -55,6 +55,20 @@ def test_tracker_keeps_ids_and_ends_lost_tracks() -> None:
     assert [tr.track_id for tr in ended] == [ids[1]]
 
 
+def test_tracker_follows_a_face_walking_up_to_the_camera() -> None:
+    """At ~5 processed fps a face approaching the door grows 50 -> 90 px between frames: no box overlap test
+    passes, but it is the same walk-in. Without `near` it shatters into 1-frame tracks (seen in the 5-min demo)."""
+    walk = [(900, 300, 950, 350), (870, 320, 940, 390), (830, 340, 940, 450), (790, 360, 940, 510)]
+    plain, close = IouTracker(), IouTracker(near=1.0)
+    ids_plain = {plain.update([(b, 0.9, None)], k)[0][0].track_id for k, b in enumerate(walk)}
+    ids_near = {close.update([(b, 0.9, None)], k)[0][0].track_id for k, b in enumerate(walk)}
+    assert len(ids_plain) > 1
+    assert len(ids_near) == 1
+    # A different person far away in the same frame still gets their own track.
+    touched, _ = close.update([((840, 330, 960, 450), 0.9, None), ((100, 300, 160, 360), 0.9, None)], 9)
+    assert len({tr.track_id for tr in touched}) == 2
+
+
 # ---------------------------------------------------------------- decision rule
 TH = Thresholds(accept=0.45, margin=0.08, min_votes=2)
 

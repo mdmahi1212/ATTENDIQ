@@ -64,7 +64,7 @@ class GatePipeline:
                  memory: SessionMemory | None = None) -> None:
         self.cfg, self.gallery, self.device_id = cfg, gallery, device_id
         self._emit, self._feedback, self._clock = emit, feedback, clock
-        self.tracker = IouTracker(keep_embeddings=5)
+        self.tracker = IouTracker(keep_embeddings=5, near=1.0)
         # Shared between the entry and the exit pipeline: an OUT seen by the exit camera makes the next
         # entry at the door a reported re-entry.
         self.memory = memory if memory is not None else SessionMemory()

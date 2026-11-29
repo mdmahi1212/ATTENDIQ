@@ -29,8 +29,14 @@ class Track:
 
 
 class IouTracker:
-    def __init__(self, iou_min: float = 0.25, max_missed: int = 8, keep_embeddings: int = 5) -> None:
+    def __init__(self, iou_min: float = 0.25, max_missed: int = 8, keep_embeddings: int = 5,
+                 near: float = 0.0) -> None:
         self.iou_min = iou_min
+        # near > 0: a detection that misses the IoU test still continues a track when its centre is within
+        # near x the face width and the size changed less than 2.5x. A face walking up to the door camera grows
+        # and moves faster than box overlap allows at a few processed frames per second (one walk-in was split
+        # into ten 1-frame tracks at ~5 fps, so it never counted as IN).
+        self.near = near
         self.max_missed = max_missed
         self.keep = keep_embeddings
         self.tracks: dict[int, Track] = {}
@@ -38,13 +44,13 @@ class IouTracker:
 
     def update(self, dets: list[tuple[Box, float, np.ndarray | None]], t: float) -> tuple[list[Track], list[Track]]:
         """dets = (box, quality, embedding|None). Returns (active tracks touched this frame, tracks that ended)."""
-        pairs = sorted(((iou(tr.box, d[0]), tid, i) for tid, tr in self.tracks.items() for i, d in enumerate(dets)),
-                       reverse=True)
+        pairs = sorted(((self._score(tr.box, d[0]), tid, i) for tid, tr in self.tracks.items()
+                        for i, d in enumerate(dets)), reverse=True)
         used_t: set[int] = set()
         used_d: set[int] = set()
         touched: list[Track] = []
         for score, tid, i in pairs:
-            if score < self.iou_min or tid in used_t or i in used_d:
+            if score <= 0 or tid in used_t or i in used_d:
                 continue
             used_t.add(tid)
             used_d.add(i)
@@ -63,6 +69,20 @@ class IouTracker:
                 if tr.missed > self.max_missed:
                     ended.append(self.tracks.pop(tid))
         return touched, ended
+
+    def _score(self, a: Box, b: Box) -> float:
+        """> 1: IoU match (IoU + 1, always preferred); 0..1: proximity match; 0: no match."""
+        o = iou(a, b)
+        if o >= self.iou_min:
+            return 1.0 + o
+        if self.near <= 0:
+            return 0.0
+        wa, wb = a[2] - a[0], b[2] - b[0]
+        if wa <= 0 or wb <= 0 or not 0.4 <= wb / wa <= 2.5:
+            return 0.0
+        (ax, ay), (bx, by) = centre(a), centre(b)
+        dist = ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5
+        return max(0.0, 1.0 - dist / (self.near * max(wa, wb)))
 
     def _apply(self, tr: Track, det: tuple[Box, float, np.ndarray | None], t: float) -> Track:
         tr.box, tr.last_seen, tr.missed = det[0], t, 0

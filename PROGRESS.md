@@ -342,3 +342,7 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
 - 2026-11-29 threshold calibration on the demo footage (docs/face-eval.md): 5 people, 131 crops, 6654 impostor pairs;
   worst stranger 0.319 (buffalo_l) / 0.369 (glintr100). Edge accept 0.45 -> 0.40, glintr100 offset -0.05 (edge.gallery
   V2_OFFSET). New tools: scripts/extract-eval-faces.py; face-eval.py reports both models. Self-verify/duplicate unchanged.
+- 2026-11-29 v2 backfill without re-enrolling (scripts/backfill-v2-from-footage.py): demo-footage groups identified with
+  the existing buffalo_l enrollment (group mean >= 0.45, >= 0.10 ahead), then 12 best crops each stored with both
+  embeddings (pose 'camera'). Done for Tanim, Fahad, Sourav, jidan, Jjjj (means 0.49-0.73, runner-up <= 0.23).
+  Mahi, Fahim, Nahid not in the footage: still v1 only.

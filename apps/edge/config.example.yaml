@@ -42,7 +42,8 @@ exit:
   line_b: [0.2, 1.0]
   out_side: 1                 # door on the left of the picture
   min_travel_px: 25
-  min_face_px: 50
+  min_face_px: 40             # room faces (eval: >= 40 px safe at accept 0.40)
+  zoom_faces: 3               # bodies per look re-searched at their head area (back row); 0 = off
 
 heartbeat_seconds: 15
 gallery_refresh_seconds: 60   # re-fetch the session gallery (students who enroll during class)

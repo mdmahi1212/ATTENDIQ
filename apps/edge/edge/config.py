@@ -109,7 +109,8 @@ class ExitYaml(BaseModel):
     line_b: tuple[float, float] = (0.2, 1.0)
     out_side: int = 1
     min_travel_px: float = 25
-    min_face_px: int = 50
+    # docs/face-eval.md: no false accepts down to 40 px faces at accept 0.40 (was 50: back-row faces were dropped)
+    min_face_px: int = 40
     # Door -> room identity handoff by body appearance (edge.handoff): names a room body whose face is never seen,
     # used only to name a leaver. Off = bodies without a face stay unnamed.
     appearance_handoff: bool = False  # demo 2026-11-29: YOLO features gave no separation; needs person-ReID
@@ -118,6 +119,9 @@ class ExitYaml(BaseModel):
     body_tracking: bool = True
     # Room camera face search on an n x n grid of tiles (2 = 4 tiles): finds back-row faces. 1 = off.
     tiles: int = 2
+    # Zoom: after each room look, this many bodies with no face found get a second search of just their head area
+    # (the detector enlarges the small crop, so back-row faces are found). 0 = off. Taken in turns, ~25 ms each.
+    zoom_faces: int = 3
     # Room camera face searches per second (the door camera gets the face model the rest of the time).
     max_fps: float = 2.0
 

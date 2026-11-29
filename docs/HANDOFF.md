@@ -181,3 +181,10 @@ Progress:
   shutdown. Edge 101 tests (3 new). Not re-run on the demo videos yet.
 - 2026-11-30 DEMO HISTORY: Admin -> Demo has a "Demo history" panel (last 30 finished demo classes: present / late /
   absent / left-not-back / final-check room count, Open -> class page). lib/demo.ts demoTally + unit test (web 157).
+- 2026-11-30 BACK ROW (jidan never ROOM_SEEN in demo 40ed112b although his named body was tracked): room faces were
+  dropped below exit.min_face_px 50; jidan's face in room.MOV is ~48 px. Replay of room.MOV through the real matching
+  (Gallery v1+v2, accept 0.40 / margin 0.08, frame every 2 s): jidan 3 -> 108 recognitions at 40 px, Tanim 83 -> 121,
+  absent students 0 (no false accepts). exit.min_face_px default 40 (face-eval: safe >= 40 px). New exit.zoom_faces
+  (default 3): bodies with no face found get a second face search of their head area (detector.zoom / head_crops /
+  faceless_bodies); added ~1 recognition on this video, kept for smaller/farther faces. Edge 104 tests. Local export
+  of embeddings (v1 + v2) refreshed in local-data/faces (gitignored). Not re-run as a full demo yet.

@@ -373,6 +373,23 @@ def main(argv: list[str] | None = None) -> int:
                                                          device=cfg.gate.device))
             return room_detector[0](frame, tiles)
 
+    room_bodies: list[Any] = []  # latest room-camera body boxes (rotated frame), for the zoomed face look
+    zoom_turn = [0]
+
+    def zoom_room(frame: Any, faces: list[Any]) -> list[Any]:
+        """Second look at the head area of bodies that showed no face (back row): returns the extra faces."""
+        from edge.detector import faceless_bodies
+
+        n = cfg.exit.zoom_faces
+        todo = faceless_bodies([tuple(b[:4]) for b in list(room_bodies)], faces) if n > 0 else []
+        if not todo or not room_detector:
+            return []
+        start = zoom_turn[0] % len(todo)
+        zoom_turn[0] += n
+        pick = (todo[start:] + todo[:start])[:n]
+        with room_lock:
+            return room_detector[0].zoom(frame, pick)
+
     log.info("detector ready on %s; room %s; source %s; mode %s; rotate %s", detector.device, room, source,
              gate_cfg.entry_mode, args.rotate if args.rotate is not None else cfg.gate.rotate)
 
@@ -452,6 +469,7 @@ def main(argv: list[str] | None = None) -> int:
                 frame = rotate_frame(frame, cfg.inside.rotate)
                 if body_exit:
                     boxes, ids = bodies_with_ids(yolo, frame, "room")
+                    room_bodies[:] = boxes
                     # all bodies, not only seated ones: people walking to the door leave the seat area
                     body_exit.update(boxes, frame.shape[1], frame.shape[0], time.monotonic(), ids)
                     if room_watch is not None:
@@ -524,6 +542,10 @@ def main(argv: list[str] | None = None) -> int:
             next_at = time.monotonic() + 1.0 / (4.0 if final.running else max(0.5, cfg.exit.max_fps))
             frame = rotate_frame(frame, cfg.inside.rotate)
             faces = detect_room(frame, cfg.exit.tiles)
+            try:
+                faces = faces + zoom_room(frame, faces)
+            except Exception as e:  # noqa: BLE001 - the zoomed look is extra; never stop the room camera
+                log.warning("zoomed face look failed (%s)", e)
             now = time.monotonic()
             pipeline.process(faces, frame.shape[1], frame.shape[0], now)
             if body_exit:

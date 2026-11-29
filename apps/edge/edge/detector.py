@@ -13,6 +13,8 @@ import numpy as np
 
 from edge.gate import FaceDet
 
+BoxT = tuple[float, float, float, float]
+
 log = logging.getLogger("edge.detector")
 
 CPU = ["CPUExecutionProvider"]
@@ -80,6 +82,19 @@ class InsightFaceDetector:
                     found.append(FaceDet((b[0] + x0, b[1] + y0, b[2] + x0, b[3] + y0), f.det_score, f.embedding, f.live_score))
         return merge_faces(found)
 
+    def zoom(self, frame: np.ndarray, bodies: list[BoxT]) -> list[FaceDet]:
+        """Look again at the head area of each body (back row: the face is too small to be found in the whole picture).
+        The crop is searched on its own, so the detector enlarges it to its input size; the embedding still comes
+        from the camera's own pixels. Returns at most one face per body, in frame coordinates."""
+        found: list[FaceDet] = []
+        for x0, y0, x1, y1 in head_crops(frame.shape[1], frame.shape[0], bodies):
+            faces = self._detect(frame[y0:y1, x0:x1])
+            if faces:
+                f = max(faces, key=lambda d: d.det_score)
+                b = f.box
+                found.append(FaceDet((b[0] + x0, b[1] + y0, b[2] + x0, b[3] + y0), f.det_score, f.embedding, f.live_score))
+        return found
+
     def _detect(self, frame: np.ndarray) -> list[FaceDet]:
         out: list[FaceDet] = []
         for f in self._app.get(frame):
@@ -100,6 +115,35 @@ class InsightFaceDetector:
         crop = face_align.norm_crop(frame, landmark=kps, image_size=self.rec2.input_size[0])
         v = np.asarray(self.rec2.get_feat(crop), dtype=np.float32).ravel()
         return v / (float(np.linalg.norm(v)) or 1.0)
+
+
+def head_crops(w: int, h: int, bodies: list[BoxT]) -> list[tuple[int, int, int, int]]:
+    """Head area of each body box (top ~45 %, widened), clipped to the picture; tiny boxes are skipped."""
+    out: list[tuple[int, int, int, int]] = []
+    for x1, y1, x2, y2 in bodies:
+        bw, bh = x2 - x1, y2 - y1
+        if bw < 12 or bh < 24:
+            continue
+        cx = (x1 + x2) / 2
+        half = max(bw * 0.6, bh * 0.25)
+        box = (int(max(0, cx - half)), int(max(0, y1 - 0.12 * bh)), int(min(w, cx + half)), int(min(h, y1 + 0.5 * bh)))
+        if box[2] - box[0] >= 16 and box[3] - box[1] >= 16:
+            out.append(box)
+    return out
+
+
+def faceless_bodies(bodies: list[BoxT], faces: list[FaceDet]) -> list[BoxT]:
+    """Bodies whose head area holds none of the faces found in the whole picture (candidates for a zoomed look)."""
+    def has_face(b: BoxT) -> bool:
+        x1, y1, x2, y2 = b
+        bh = y2 - y1
+        for f in faces:
+            fx, fy = (f.box[0] + f.box[2]) / 2, (f.box[1] + f.box[3]) / 2
+            if x1 <= fx <= x2 and y1 - 0.12 * bh <= fy <= y1 + 0.5 * bh:
+                return True
+        return False
+
+    return [b for b in bodies if not has_face(b)]
 
 
 def merge_faces(faces: list[FaceDet], iou_max: float = 0.4) -> list[FaceDet]:

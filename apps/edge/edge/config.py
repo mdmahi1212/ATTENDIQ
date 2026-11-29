@@ -40,7 +40,7 @@ class GateYaml(BaseModel):
     rotate: int = 0  # clockwise degrees (0/90/180/270) applied to gate frames before detection
     det_size: int = 640
     device: str = "auto"  # face detection + recognition: auto = NVIDIA GPU if it works, else CPU; or "cpu"
-    min_face_px: int = 60
+    min_face_px: int = 48  # docs/face-eval.md: crops down to 40 px gave no false accepts at accept 0.40
     min_det_score: float = 0.6
     line_a: tuple[float, float] = (0.0, 0.55)
     line_b: tuple[float, float] = (1.0, 0.55)
@@ -110,6 +110,9 @@ class ExitYaml(BaseModel):
     out_side: int = 1
     min_travel_px: float = 25
     min_face_px: int = 50
+    # Door -> room identity handoff by body appearance (edge.handoff): names a room body whose face is never seen,
+    # used only to name a leaver. Off = bodies without a face stay unnamed.
+    appearance_handoff: bool = True
     # Also follow BODIES (YOLO) across the exit line: a student whose face was seen in class is reported OUT even
     # when the face is turned away at the door; an unseen face is reported as "someone left" (needs inside.enabled).
     body_tracking: bool = True

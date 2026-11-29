@@ -112,6 +112,7 @@ class BodyExitTracker:
         a = (self.line_a[0] * w, self.line_a[1] * h)
         b = (self.line_b[0] * w, self.line_b[1] * h)
         self._vote(touched, t)
+        self.named_now = {sid for tr in touched if (sid := self._identity(self._who.get(tr.track_id)))}
         for tr in ended:
             who = self._who.pop(tr.track_id, None)
             sid = self._identity(who)
@@ -176,6 +177,20 @@ class BodyExitTracker:
         if len(self._used) > 5000:  # forget old sightings
             fresh = {f[3] for f in self._faces}
             self._used &= fresh
+
+    named_now: set[str] = set()  # students whose named body is in view right now (last update)
+
+    def unnamed(self, t: float, min_age_s: float = 5.0) -> list[tuple[int, Box]]:
+        """Bodies in view for >= min_age_s that carry no name (candidates for the door appearance handoff)."""
+        with self._lock:
+            return [(tid, tr.box) for tid, tr in self.tracker.tracks.items()
+                    if tr.missed == 0 and t - tr.first_seen >= min_age_s
+                    and self._identity(self._who.get(tid)) is None]
+
+    def assign(self, track_id: int, sid: str) -> None:
+        """Name a body from the door appearance handoff: enough votes to win, a later face vote can still overrule."""
+        with self._lock:
+            self._who.setdefault(track_id, _Who()).votes[sid] += MIN_VOTES
 
     def identity(self, track_id: int) -> str | None:
         return self._identity(self._who.get(track_id))

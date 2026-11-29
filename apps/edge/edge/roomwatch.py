@@ -29,9 +29,11 @@ CONFIRM_WINDOW_S = 120.0  # ... within this window
 
 class RoomWatcher:
     def __init__(self, gallery: Gallery, thr: Thresholds, seen: Callable[[str], None],
-                 unknown: Callable[[float], None], min_face_px: int = 50) -> None:
+                 unknown: Callable[[float], None], min_face_px: int = 50,
+                 seen_body: Callable[[str], None] | None = None) -> None:
         self.gallery, self.thr, self._seen, self._unknown = gallery, thr, seen, unknown
         self.min_face_px = min_face_px
+        self._seen_body = seen_body or seen
         self._last_seen: dict[str, float] = {}
         self._hits: dict[str, deque[float]] = {}
         self.conflicts = 0
@@ -44,6 +46,16 @@ class RoomWatcher:
         self.conflicts = 0
         self._unknown_frames.clear()
         self._last_unknown = -1e9
+
+    def bodies_seen(self, students: set[str], t: float) -> None:
+        """Named bodies in view (face seen earlier in this body, BoT-SORT keeps the id): a student whose face is hidden
+        or turned away is still in the room. Only for students the face rule already confirmed, at most once a
+        minute: this keeps them 'seen' for the leaving rule (finalize rule G) but never marks anyone by body alone."""
+        for sid in students:
+            last = self._last_seen.get(sid)
+            if last is not None and t - last >= SEEN_EVERY_S:
+                self._last_seen[sid] = t
+                self._seen_body(sid)
 
     def confirm(self, sid: str, t: float) -> bool:
         """Record one matching frame for sid; True once it has CONFIRM_HITS hits spread over CONFIRM_SPAN_S."""

@@ -150,6 +150,8 @@ def main(argv: list[str] | None = None) -> int:
         exit_gate = GatePipeline(cfg.exit.to_gate_config(cfg.gate), gallery, device_id, emit, feedback, clock=server_now,
                                  memory=gate.memory)
     body_exit = None
+    handoff: Any = None  # edge.handoff.AppearanceHandoff, created below when both cameras track bodies
+    handoff_next = [0.0]
     if exit_gate and cfg.exit.body_tracking and cfg.exit.mode == "line" and cfg.inside.enabled:
         from edge.bodyexit import BodyExitTracker
 
@@ -169,7 +171,8 @@ def main(argv: list[str] | None = None) -> int:
         room_watch = RoomWatcher(gallery, exit_gate.cfg.thresholds,
                                  lambda sid: _room_event(EventType.ROOM_SEEN, {"student_id": sid}),
                                  lambda score: _room_event(EventType.ROOM_UNKNOWN_FACE, {"best_score": score}),
-                                 cfg.exit.min_face_px)
+                                 cfg.exit.min_face_px,
+                                 lambda sid: _room_event(EventType.ROOM_SEEN, {"student_id": sid, "via": "body"}))
 
     # Final room check (professor ends the class): ~30 s of bodies + faces, reported to the website.
     from edge.finalcheck import FinalCheck
@@ -283,6 +286,8 @@ def main(argv: list[str] | None = None) -> int:
                 body_exit.reset()
             if room_watch:
                 room_watch.reset()
+            if handoff is not None:
+                handoff.reset()
             if door_bodies:
                 door_bodies.reset()
             log.info("session %s (%s): gallery %d students", session_id, reason, len(gallery))
@@ -343,11 +348,21 @@ def main(argv: list[str] | None = None) -> int:
         log.warning("door photo-attack check off: %s not found (start the face API once to download it)", liveness_model)
     detector = InsightFaceDetector(resolve(env.insightface_home), cfg.gate.det_size, device=cfg.gate.device,
                                    liveness=use_liveness)
-    detector_lock = threading.Lock()  # the gate loop and the exit loop share one InsightFace model
+    # One face model copy PER CAMERA, both on the GPU (~0.5 GB each): the room camera's tiled face search (~130 ms)
+    # used to hold a shared model while people walked past the door (door fell to 4-8 fps in the 5-min demo).
+    door_lock, room_lock = threading.Lock(), threading.Lock()
+    room_detector: list[Any] = []  # created on first use (no room camera -> never loaded)
 
     def detect(frame: Any, tiles: int = 1) -> list[Any]:
-        with detector_lock:
+        with door_lock:
             return detector(frame, tiles)
+
+    def detect_room(frame: Any, tiles: int = 1) -> list[Any]:
+        with room_lock:
+            if not room_detector:
+                room_detector.append(InsightFaceDetector(resolve(env.insightface_home), cfg.gate.det_size,
+                                                         device=cfg.gate.device))
+            return room_detector[0](frame, tiles)
 
     log.info("detector ready on %s; room %s; source %s; mode %s; rotate %s", detector.device, room, source,
              gate_cfg.entry_mode, args.rotate if args.rotate is not None else cfg.gate.rotate)
@@ -389,6 +404,12 @@ def main(argv: list[str] | None = None) -> int:
                                       leaving_shrinks=cfg.gate.leaving_shrinks)
 
     from edge.geometry import face_body_keys
+
+    if cfg.gate.body_tracking and body_exit is not None and cfg.exit.appearance_handoff:
+        from edge.handoff import AppearanceHandoff, yolo_embedder
+
+        w = str(resolve(env.yolo_weights)) if resolve(env.yolo_weights).exists() else env.yolo_weights
+        handoff = AppearanceHandoff(yolo_embedder(w, cfg.inside.device))
     from edge.roommap import room_people
 
     def occupancy_loop(cam: Camera) -> None:
@@ -414,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
                 from edge.liveview import draw_preview  # camera test without a class: faces + bodies, no names
 
                 test = rotate_frame(frame, cfg.inside.rotate)
-                liveview.update("inside", draw_preview(test, detect(test, cfg.exit.tiles), yolo(test),
+                liveview.update("inside", draw_preview(test, detect_room(test, cfg.exit.tiles), yolo(test),
                                                        "room camera | camera test (no class: no names)"))
             if frame is not None and snaps.due("inside"):
                 snaps.offer("inside", rotate_frame(frame, cfg.inside.rotate))
@@ -424,6 +445,19 @@ def main(argv: list[str] | None = None) -> int:
                     boxes, ids = bodies_with_ids(yolo, frame, "room")
                     # all bodies, not only seated ones: people walking to the door leave the seat area
                     body_exit.update(boxes, frame.shape[1], frame.shape[0], time.monotonic(), ids)
+                    if room_watch is not None:
+                        room_watch.bodies_seen(body_exit.named_now, time.monotonic())
+                    if handoff is not None and time.monotonic() >= handoff_next[0]:
+                        handoff_next[0] = time.monotonic() + 3.0
+                        try:
+                            for tid, bb in body_exit.unnamed(time.monotonic())[:3]:
+                                sid, _, _ = handoff.match(frame, bb, body_exit.named_now)
+                                if sid:
+                                    body_exit.assign(tid, sid)
+                                    log.info("room body %s named %s by door appearance", tid, sid)
+                        except Exception as e:  # noqa: BLE001 - never stop the room camera
+                            log.warning("appearance handoff failed in the room (%s)", e)
+                            handoff_next[0] = time.monotonic() + 60.0
                     if body_exit.vanished:
                         lost, body_exit.vanished = body_exit.vanished, []
                         if fusion:
@@ -479,7 +513,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             next_at = time.monotonic() + 1.0 / (4.0 if final.running else max(0.5, cfg.exit.max_fps))
             frame = rotate_frame(frame, cfg.inside.rotate)
-            faces = detect(frame, cfg.exit.tiles)
+            faces = detect_room(frame, cfg.exit.tiles)
             now = time.monotonic()
             pipeline.process(faces, frame.shape[1], frame.shape[0], now)
             if body_exit:
@@ -610,6 +644,17 @@ def main(argv: list[str] | None = None) -> int:
             # Faces on the same body track are one walk-in, even when the face jumps or is lost for a few frames.
             keys = face_body_keys([f.box for f in faces], last_bodies, last_body_ids) if last_body_ids else None
             gate.process(faces, frame.shape[1], frame.shape[0], now, keys)
+            if handoff and last_body_ids:
+                try:
+                    for tr in list(gate.tracker.tracks.values()):
+                        if tr.student_id and tr.key is not None and handoff.wants(tr.student_id) and tr.missed == 0:
+                            for bb, bid in zip(last_bodies, last_body_ids, strict=False):
+                                if bid == tr.key:
+                                    handoff.door_seen(tr.student_id, frame, bb)
+                                    break
+                except Exception as e:  # noqa: BLE001 - an optional extra must never stop the door camera
+                    log.warning("appearance handoff off (%s)", e)
+                    handoff = None
             if liveview and liveview.due("gate"):
                 from edge.liveview import draw_bodies, draw_faces
 

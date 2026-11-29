@@ -69,3 +69,15 @@ def test_two_faces_matching_one_student_in_a_frame_count_for_neither() -> None:
     for k in range(10):
         w.update([face(near(A, 0.8, 10 + k)), FaceDet((300, 100, 380, 180), 0.9, near(A, 0.8, 50 + k))], k * 2.0)
     assert seen == [] and w.conflicts == 10
+
+
+def test_named_body_keeps_a_confirmed_student_seen_but_never_marks_anyone() -> None:
+    w, seen, _ = make()
+    w.bodies_seen({"stu-a"}, 0.0)  # body named a, but a was never confirmed by face: nothing
+    assert seen == []
+    for k, t in enumerate((0.0, 5.0, 10.0)):
+        w.update([face(near(A, 0.8, 60 + k))], t)  # face-confirmed at t=10
+    assert seen == ["stu-a"]
+    w.bodies_seen({"stu-a"}, 40.0)  # face hidden, body still there: not yet a minute
+    w.bodies_seen({"stu-a"}, 75.0)  # a minute later: still in the room
+    assert seen == ["stu-a", "stu-a"]

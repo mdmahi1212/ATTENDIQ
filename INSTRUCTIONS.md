@@ -5,7 +5,7 @@ Accounts and passwords are NOT written here (this repo is public): use the ones 
 
 ---
 
-> **2026-11-29: more accurate face model (glintr100).** Tanim, Fahad, Sourav, jidan and Jjjj already have it (taken from the demo videos, no re-enroll). Only **Mahi, Fahim and Nahid** need it: do **Face enrollment once more** with the face API running, or appear in a recorded video and run `scriptsackfill-v2-from-footage.py`. Until then they are matched with the old model (still works). The model file is in `apps/face-api/models/models/antelopev2/` (not in git).
+> **2026-11-29: more accurate face model (glintr100).** Tanim, Fahad, Sourav, jidan, Jjjj and Nahid already have it (taken from the demo videos, no re-enroll). Only **Mahi and Fahim** need it: do **Face enrollment once more** with the face API running, or appear in a recorded video and run `scriptsackfill-v2-from-footage.py`. Until then they are matched with the old model (still works). The model file is in `apps/face-api/models/models/antelopev2/` (not in git).
 
 ## 1. Tomorrow: film the demo videos (5 people, 2 phones, about 9Â½ min)
 

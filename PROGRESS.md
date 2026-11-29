@@ -346,3 +346,11 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
   the existing buffalo_l enrollment (group mean >= 0.45, >= 0.10 ahead), then 12 best crops each stored with both
   embeddings (pose 'camera'). Done for Tanim, Fahad, Sourav, jidan, Jjjj (means 0.49-0.73, runner-up <= 0.23).
   Mahi, Fahim, Nahid not in the footage: still v1 only.
+- 2026-11-29 detection / leaving upgrades (edge): own GPU face model per camera (door never waits for the room's tiled
+  search), door faces >= 48 px, stale door tracks decided after 1 s without a face, named-body presence pings for
+  face-confirmed students (once a minute, never marks anyone), door re-entry confirmed by a room count rise within 90 s
+  (ROOM_SEEN via reentry_count), automatic final room check ~50 s before the scheduled end, final count = 90th
+  percentile. Appearance handoff door->room built but OFF (YOLO features gave no separation; needs person-ReID).
+  Backfill fixed: per-track identity with purity check (a clothing group had mixed Fahad + Nahid); calibration re-run.
+  End-to-end 5-min video demo (session 48cc9978): all 8 students correct vs the last room frame (4 present, jidan +
+  Nahid left, 2 not in the video). Edge 98 tests.

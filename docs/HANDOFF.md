@@ -24,7 +24,7 @@ Keep this short. Update it after every step. Details live in PROGRESS.md / CLAUD
    person boxes + count), live only, never stored.
 
 ## Next step
-- 2026-11-29: accuracy upgrades + glintr100 second face model committed (see PROGRESS end); students must re-enroll. NEXT: run the 5-min video demo and check names; calibrate threshold on footage.
+- 2026-11-29: accuracy + glintr100 + detection/leaving upgrades committed (see PROGRESS end). 5-min video demo: all 8 correct. Only Mahi + Fahim lack glintr100 (not in footage). NEXT: run the 5-min video demo and check names; calibrate threshold on footage.
 (update as you go)
 - DONE (uncommitted): lib/dashboard.ts (+7 unit tests, 121 pass), app/sessions/[id]/dashboard/page.tsx, link
   "Live dashboard" on the class page. Lint + typecheck clean.

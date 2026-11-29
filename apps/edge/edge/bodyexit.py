@@ -40,6 +40,10 @@ def seg_dist(p: Point, a: Point, b: Point) -> float:
 
 FACE_FRESH_S = 1.0  # a face counts for a body only if it was seen this recently
 MIN_VOTES = 2  # frames in which the same student's face was inside the body before we trust the identity
+# A named exit waits this long before it is reported. If the named student's face is recognised in the room again, or
+# another body in view carries the same name, in that time, the body tracker had swapped two people (seen in a demo:
+# the student who stayed was reported as the one who walked out). The exit is then reported without a name.
+CONFIRM_S = 20.0
 
 
 @dataclass
@@ -66,6 +70,10 @@ class BodyExitTracker:
         self.edge_mode = False  # set when the exit line lies on a picture border (door outside the picture)
         self._lock = threading.Lock()  # faces() runs in the exit loop, update() in the body loop
         self._used: set[int] = set()  # face sightings that already voted for a body
+        self._last_face: dict[str, tuple[float, int]] = {}  # student -> (last time their face was seen, body id or -1)
+        self._named: dict[str, set[int]] = {}  # student -> body ids in view carrying that name (last update)
+        self._pending: list[tuple[float, int, _Who, str]] = []  # named exits waiting for CONFIRM_S: (t_out, ...)
+        self.confirm_s = CONFIRM_S
 
     def reset(self) -> None:
         with self._lock:
@@ -73,6 +81,8 @@ class BodyExitTracker:
 
     def _reset(self) -> None:
         self._used.clear()
+        self._last_face.clear()
+        self._pending.clear()
         self.tracker.clear()
         self._who.clear()
         self._faces.clear()
@@ -99,8 +109,38 @@ class BodyExitTracker:
             if ids is not None and not isinstance(self.tracker, IdTracker):
                 self.tracker = IdTracker(max_missed=6)
             out = self._update(bodies, w, h, t, ids)
-        for track_id, who in out:  # report outside the lock (it emits an event)
-            self._on_out(track_id, who)
+            ready = self._confirm(out, t)
+        for track_id, who, sid in ready:  # report outside the lock (it emits an event)
+            self._on_out(track_id, who, sid)
+
+    def _confirm(self, out: list[tuple[int, _Who]], t: float) -> list[tuple[int, _Who, str | None]]:
+        """Named exits wait CONFIRM_S; unnamed ones go at once. Call with the lock held."""
+        ready: list[tuple[int, _Who, str | None]] = []
+        for track_id, who in out:
+            sid = self._identity(who)
+            if sid and self.confirm_s > 0:
+                self._pending.append((t, track_id, who, sid))
+            else:
+                ready.append((track_id, who, sid))
+        keep: list[tuple[float, int, _Who, str]] = []
+        for t_out, track_id, who, sid in self._pending:
+            ft, on = self._last_face.get(sid, (-1e9, -1))
+            if self._named.get(sid, set()) - {track_id} or (ft > t_out + FACE_FRESH_S and on != track_id):
+                self.stats["out_doubted"] = self.stats.get("out_doubted", 0) + 1
+                ready.append((track_id, who, None))  # someone left, but not this student: still here
+            elif t - t_out >= self.confirm_s:
+                ready.append((track_id, who, sid))
+            else:
+                keep.append((t_out, track_id, who, sid))
+        self._pending = keep
+        return ready
+
+    def flush(self) -> None:
+        """Report exits still waiting for confirmation (class ending)."""
+        with self._lock:
+            ready, self._pending = [(tid, who, sid) for _, tid, who, sid in self._pending], []
+        for track_id, who, sid in ready:
+            self._on_out(track_id, who, sid)
 
     def _update(self, bodies: Sequence[Box], w: int, h: int, t: float,
                 ids: Sequence[int | None] | None) -> list[tuple[int, _Who]]:
@@ -112,7 +152,11 @@ class BodyExitTracker:
         a = (self.line_a[0] * w, self.line_a[1] * h)
         b = (self.line_b[0] * w, self.line_b[1] * h)
         self._vote(touched, t)
-        self.named_now = {sid for tr in touched if (sid := self._identity(self._who.get(tr.track_id)))}
+        self._named = {}
+        for tr in touched:
+            if sid := self._identity(self._who.get(tr.track_id)):
+                self._named.setdefault(sid, set()).add(tr.track_id)
+        self.named_now = set(self._named)
         for tr in ended:
             who = self._who.pop(tr.track_id, None)
             sid = self._identity(who)
@@ -171,6 +215,7 @@ class BodyExitTracker:
                 cost = abs(fx - (x1 + x2) / 2) / bw + abs(fy - (y1 + 0.15 * bh)) / bh
                 if cost < best_cost:
                     best, best_cost = tr, cost
+            self._last_face[sid] = (ft, best.track_id if best is not None else -1)  # type: ignore[attr-defined]
             if best is not None:
                 self._used.add(seq)
                 self._who.setdefault(best.track_id, _Who()).votes[sid] += 1  # type: ignore[attr-defined]
@@ -205,13 +250,15 @@ class BodyExitTracker:
         # a name sticks only when it clearly wins (two people's faces in one body box = not sure = no name)
         return sid if n >= MIN_VOTES and n >= 2 * runner_up else None
 
-    def _on_out(self, track_id: int, who: _Who) -> None:
-        sid = self._identity(who)
+    def _on_out(self, track_id: int, who: _Who, sid: str | None) -> None:
         if sid and sid in self.memory.left:
             self.stats["skipped_already_out"] += 1  # the face camera reported this student already
             return
         self.stats["out_known" if sid else "out_unknown"] += 1
-        self._report(sid, {"body_track_id": track_id, "via": "body", "face_votes": dict(who.votes)})
+        extra: dict[str, object] = {}
+        if sid is None and (named := self._identity(who)):
+            extra["doubted"] = named  # body was named, but that student is still in the room
+        self._report(sid, {"body_track_id": track_id, "via": "body", "face_votes": dict(who.votes), **extra})
 
 
 class DoorBodyWatcher:

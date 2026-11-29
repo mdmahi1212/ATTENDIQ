@@ -55,3 +55,16 @@ export function describeDemo(minutes: number): string {
   const p = demoPolicy(minutes);
   return `present until ${p.present_until_min} min, late until ${p.late_until_min}, count checks every ${p.mismatch_interval_min} min, professor alert at ${minutes - p.recheck_before_end_min} min`;
 }
+
+type TallyRow = { status: string; flags: string[] | null };
+
+/** Counts for one finished demo class: who ended present / late / absent, and how many left without coming back. */
+export function demoTally(rows: TallyRow[]) {
+  const n = (s: string) => rows.filter((r) => r.status === s).length;
+  return {
+    present: n("present"),
+    late: n("late"),
+    absent: n("absent") + n("left_early"),
+    left: rows.filter((r) => r.flags?.includes("left_no_return")).length,
+  };
+}

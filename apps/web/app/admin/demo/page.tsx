@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fmtSeoul, seoulToday } from "@/lib/time";
 import { endSession } from "@/app/sessions/[id]/actions";
 import { startDemoClass } from "./actions";
+import { DemoHistory } from "./history";
 
 export const metadata = { title: "Demo" };
 
@@ -137,6 +138,8 @@ export default async function DemoPage() {
           </Panel>
         </div>
       </div>
+
+      <DemoHistory />
     </>
   );
 }

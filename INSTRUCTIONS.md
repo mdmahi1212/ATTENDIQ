@@ -109,6 +109,8 @@ still tracks exits and returns.
 Someone who leaves without the door camera naming them is still marked absent at the end when the room camera
 stopped seeing them and the room count is short (the professor is told and can change it).
 
+Past demo classes and their results: Admin → Demo → **Demo history** (Open = every student and event).
+
 If something goes wrong: take a photo of the black window and send it to Claude. Logs: `demo\logs\`.
 Manual way (same thing, two steps): `scripts\run-video-demo.ps1 -Door <door.mp4> -Room <room.mp4>`, then Admin â†’ Demo â†’ 10 min.
 

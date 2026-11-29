@@ -688,6 +688,8 @@ def main(argv: list[str] | None = None) -> int:
             inside_cam.stop()
         if door_bodies:
             door_bodies.flush()  # someone still in view at shutdown with no face found
+        if body_exit:
+            body_exit.flush()  # named exits still waiting for their 20 s confirmation
         for tr in gate.tracker.clear():  # decide tracks still open at shutdown
             if tr.direction == "in" and not tr.decided:
                 gate._decide(tr)

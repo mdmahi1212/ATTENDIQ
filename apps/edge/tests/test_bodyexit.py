@@ -42,6 +42,7 @@ def test_face_seen_in_class_then_back_turned_at_the_door_is_reported_as_that_stu
     tr, reports, _ = make()
     walk(tr, [500, 500, 500], face_emb=near(B, 0.8, 7))  # sitting, face visible: identity learned
     walk(tr, list(range(460, 90, -40)), t0=0.6)  # walks to the door, face turned away
+    tr.flush()  # named exits wait 20 s for confirmation; release them (as at class end)
     assert [sid for sid, _ in reports] == ["stu-b"]
     assert reports[0][1]["via"] == "body"
 
@@ -65,6 +66,7 @@ def test_student_already_reported_by_the_face_camera_is_not_reported_twice() -> 
     walk(tr, [500, 500, 500], face_emb=near(A, 0.8, 4))
     mem.exit("stu-a")  # the face pipeline saw stu-a leave first
     walk(tr, list(range(460, 90, -40)), t0=0.6)
+    tr.flush()  # named exits wait 20 s for confirmation; release them (as at class end)
     assert reports == [] and tr.stats["skipped_already_out"] == 1
 
 
@@ -141,6 +143,7 @@ def test_identity_follows_the_tracker_id_when_two_people_cross() -> None:
     # A walks to the door, passing right through B's box; ReID keeps A's id = 7 the whole way
     for k, x in enumerate(range(460, 90, -40)):
         tr.update([body(x), body(300)], W, H, 1.0 + k * 0.2, ids=[7, 8])
+    tr.flush()  # named exits wait 20 s for confirmation; release them (as at class end)
     assert [sid for sid, _ in reports] == ["stu-a"]
 
 
@@ -211,6 +214,7 @@ def test_named_body_walking_out_of_the_bottom_of_the_picture_is_reported() -> No
         tr.update([(290, y - 220, 390, min(y, 479))], W, H, 1.0 + k * 0.2)
     for k in range(8):  # gone (out of the picture, under the camera)
         tr.update([], W, H, 2.4 + k * 0.2)
+    tr.flush()  # named exits wait 20 s for confirmation; release them (as at class end)
     assert [sid for sid, _ in reports] == ["stu-a"]
 
 
@@ -246,6 +250,7 @@ def test_edge_mode_settled_student_walking_out_the_left_edge_left() -> None:
         tr.update([(max(0, x - 40), 140, x + 40, 400)], W, H, 16.0 + k * 0.2, ids=[9])
     for k in range(8):
         tr.update([], W, H, 17.0 + k * 0.2, ids=[])
+    tr.flush()  # named exits wait 20 s for confirmation; release them (as at class end)
     assert [sid for sid, _ in reports] == ["stu-a"]
 
 
@@ -286,3 +291,39 @@ def test_a_body_with_two_names_close_together_gets_no_name() -> None:
     assert BodyExitTracker._identity(who) is None  # not sure -> nobody is blamed
     who.votes.update({"stu-a": 3})
     assert BodyExitTracker._identity(who) == "stu-a"  # 6 vs 2: clear
+
+
+def test_named_exit_waits_and_is_reported_after_the_confirmation_time() -> None:
+    tr, reports, _ = make()
+    walk(tr, [500, 500, 500], face_emb=near(B, 0.8, 90))
+    walk(tr, list(range(460, 90, -40)), t0=0.6)
+    assert reports == []  # crossed the line, waiting
+    tr.update([], W, H, 30.0)
+    assert [sid for sid, _ in reports] == ["stu-b"]
+
+
+def test_swapped_body_track_the_named_student_still_in_the_room_is_not_reported_as_left() -> None:
+    # The body that walks out carries B's name (the tracker swapped two people), but B's face is recognised in the room
+    # a few seconds later: B did not leave. Someone left -> reported without a name.
+    tr, reports, _ = make()
+    walk(tr, [500, 500, 500], face_emb=near(B, 0.8, 91))
+    walk(tr, list(range(460, 90, -40)), t0=0.6)
+    tr.faces([FaceDet((575, 120, 625, 180), 0.9, near(B, 0.8, 92))], 6.0)  # B still sitting there
+    tr.update([body(600)], W, H, 6.0)
+    tr.update([body(600)], W, H, 30.0)
+    assert [sid for sid, _ in reports] == [None]
+    assert reports[0][1]["doubted"] == "stu-b"
+
+
+def test_swapped_body_track_another_body_named_the_same_student_cancels_the_name() -> None:
+    tr, reports, _ = make()
+    for k in range(3):  # B sits at x=500 (id 3) and its name is learned
+        tr.faces([FaceDet((475, 120, 525, 180), 0.9, near(B, 0.8, 93 + k))], k * 0.2)
+        tr.update([body(500)], W, H, k * 0.2, ids=[3])
+    for k in range(3):  # the tracker gave B's seat a new id 4 (B's face seen on it), while id 3 walks out
+        tr.faces([FaceDet((575, 120, 625, 180), 0.9, near(B, 0.8, 96 + k))], 1.0 + k * 0.2)
+        tr.update([body(600)] + [body(460 - 40 * k)], W, H, 1.0 + k * 0.2, ids=[4, 3])
+    for k, x in enumerate(range(340, 90, -40)):
+        tr.update([body(600), body(x)], W, H, 2.0 + k * 0.2, ids=[4, 3])
+    tr.update([body(600)], W, H, 30.0, ids=[4])
+    assert [sid for sid, _ in reports] == [None]

@@ -173,3 +173,11 @@ Progress:
 - 2026-11-24 DOOR CUTOFF CHANGED to 17% of the class time, demo and live alike (user): migration 20261123164340
   (applied) -> policy door_marks_until_pct (default 17), door_marks_until_min removed. Web: setting is a %, demos have
   no override (Admin -> Demo table shows m*0.17).
+- 2026-11-30 SWAPPED-BODY EXIT FIX: demo 40ed112b final results were right (Nahid + jidan absent via rule G / OUT), but
+  the room camera still reported "Fahad left" at 2:01 (body 19 had 98 Fahad face votes; the tracker swapped Fahad's track
+  onto Nahid walking out) while Fahad's named body stayed in view. bodyexit: a named body exit now waits CONFIRM_S=20 s;
+  if the student's face is recognised in the room on another body / no body, or another body in view carries the same
+  name, it is reported WITHOUT a name (payload doubted=<id>), so no false "left" and no gate_out flag. flush() at edge
+  shutdown. Edge 101 tests (3 new). Not re-run on the demo videos yet.
+- 2026-11-30 DEMO HISTORY: Admin -> Demo has a "Demo history" panel (last 30 finished demo classes: present / late /
+  absent / left-not-back / final-check room count, Open -> class page). lib/demo.ts demoTally + unit test (web 157).

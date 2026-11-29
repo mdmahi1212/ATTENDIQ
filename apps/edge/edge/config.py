@@ -58,7 +58,7 @@ class GateYaml(BaseModel):
     # Photo / screen attack check at the door (InsightFace liveness addon). Tune with the live_score in the logs.
     liveness: bool = True
     live_threshold: float = 0.3
-    accept: float = 0.45
+    accept: float = 0.40  # docs/face-eval.md 2026-11-29 (v2 offset in edge.gallery)
     margin: float = 0.08
     min_votes: int = 2
 

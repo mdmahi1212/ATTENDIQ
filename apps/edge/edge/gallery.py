@@ -20,6 +20,10 @@ class Match:
 
 
 DIM = 512
+# glintr100 scores everyone ~0.05 higher than buffalo_l (strangers too: worst impostor 0.369 vs 0.319 on the same
+# 6654 pairs, docs/face-eval.md). Shifting v2 down puts both models on one scale, so one accept threshold (0.40)
+# keeps the same safety margin above the worst stranger for both.
+V2_OFFSET = 0.05
 
 
 def _unit_rows(vs: list[Any]) -> list[np.ndarray]:
@@ -100,7 +104,8 @@ class Gallery:
         best = self._best(self._m, self._owner, v1)
         if e.shape[0] == 2 * DIM and self._owner2:
             v2 = e[DIM:] / (float(np.linalg.norm(e[DIM:])) or 1.0)
-            best.update(self._best(self._m2, self._owner2, v2))  # v2 replaces v1 for students enrolled with it
+            v2_best = self._best(self._m2, self._owner2, v2)
+            best.update({k: sc - V2_OFFSET for k, sc in v2_best.items()})  # v2 replaces v1 where enrolled
         ranked = sorted(best.items(), key=lambda kv: -kv[1])
         second = ranked[1][1] if len(ranked) > 1 else 0.0
         return Match(ranked[0][0], float(ranked[0][1]), float(second))

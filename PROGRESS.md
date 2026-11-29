@@ -339,3 +339,6 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
   Model file apps/face-api/models/models/antelopev2/glintr100.onnx (official insightface v0.7 release, not in git).
   Students must re-enroll once to get v2. Thresholds unchanged (0.45) - calibrate on real footage. Edge 91, face-api 21,
   web 156 tests; tsc/lint/build ok. YOLO11x kept (largest YOLO11).
+- 2026-11-29 threshold calibration on the demo footage (docs/face-eval.md): 5 people, 131 crops, 6654 impostor pairs;
+  worst stranger 0.319 (buffalo_l) / 0.369 (glintr100). Edge accept 0.45 -> 0.40, glintr100 offset -0.05 (edge.gallery
+  V2_OFFSET). New tools: scripts/extract-eval-faces.py; face-eval.py reports both models. Self-verify/duplicate unchanged.

@@ -27,9 +27,9 @@ import numpy as np
 API_DIR = Path(__file__).resolve().parent.parent / "apps" / "face-api"
 sys.path.insert(0, str(API_DIR))
 
-from app.config import Settings  # noqa: E402
-from app.engine import InsightFaceEngine  # noqa: E402
-from app.quality import Limits, decode_image, evaluate  # noqa: E402
+from app.config import Settings
+from app.engine import InsightFaceEngine
+from app.quality import Limits, decode_image, evaluate
 
 THRESHOLDS = [0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70]
 EXTS = {".jpg", ".jpeg", ".png"}
@@ -40,6 +40,7 @@ class Sample:
     person: str
     path: Path
     emb: np.ndarray
+    emb2: np.ndarray | None = None  # antelopev2 glintr100 (second recogniser), when the model file is present
 
 
 def load(root: Path, engine: InsightFaceEngine, limits: Limits) -> tuple[list[Sample], list[str]]:
@@ -55,15 +56,18 @@ def load(root: Path, engine: InsightFaceEngine, limits: Limits) -> tuple[list[Sa
             if not r.ok or r.embedding is None:
                 rejected.append(f"{person_dir.name}/{f.name}: {r.reason}")
                 continue
-            samples.append(Sample(person_dir.name, f, np.asarray(r.embedding, dtype=np.float32)))
+            e2 = None if r.embedding_v2 is None else np.asarray(r.embedding_v2, dtype=np.float32)
+            samples.append(Sample(person_dir.name, f, np.asarray(r.embedding, dtype=np.float32), e2))
     return samples, rejected
 
 
-def pairs(samples: list[Sample]) -> tuple[list[float], list[float]]:
+def pairs(samples: list[Sample], v2: bool = False) -> tuple[list[float], list[float]]:
     genuine: list[float] = []
     impostor: list[float] = []
     for a, b in itertools.combinations(samples, 2):
-        s = float(np.dot(a.emb, b.emb))
+        if v2 and (a.emb2 is None or b.emb2 is None):
+            continue
+        s = float(np.dot(a.emb2, b.emb2)) if v2 else float(np.dot(a.emb, b.emb))
         (genuine if a.person == b.person else impostor).append(s)
     return genuine, impostor
 
@@ -84,19 +88,12 @@ def histogram(xs: list[float], lo: float = -0.2, hi: float = 1.0, bins: int = 12
     return [f"{edges[i]:+.1f}..{edges[i + 1]:+.1f} | {'#' * round(c / top * width)} {c}" for i, c in enumerate(counts)]
 
 
-def report(root: Path, samples: list[Sample], rejected: list[str], genuine: list[float], impostor: list[float]) -> str:
-    people = sorted({s.person for s in samples})
+def section(title: str, genuine: list[float], impostor: list[float]) -> list[str]:
     lines = [
-        "# Face recognition evaluation",
+        f"## {title}",
         "",
-        f"Generated {datetime.now(UTC):%Y-%m-%d %H:%M UTC} by `scripts/face-eval.py` on `{root.name}/`.",
-        "Model: InsightFace buffalo_l (SCRFD det_10g + ArcFace w600k_r50), same quality gates as apps/face-api.",
-        "",
-        f"- People: {len(people)}; usable photos: {len(samples)}; rejected photos: {len(rejected)}",
         f"- Genuine pairs: {describe(genuine)}",
         f"- Impostor pairs: {describe(impostor)}",
-        "",
-        "## Threshold table",
         "",
         "Accept when similarity >= threshold. FAR = impostor pairs accepted; FRR = genuine pairs rejected.",
         "",
@@ -107,43 +104,42 @@ def report(root: Path, samples: list[Sample], rejected: list[str], genuine: list
         far = sum(s >= t for s in impostor) / len(impostor) if impostor else float("nan")
         frr = sum(s < t for s in genuine) / len(genuine) if genuine else float("nan")
         lines.append(f"| {t:.2f} | {far:.2%} | {frr:.2%} |")
-
-    lines += ["", "## Suggested thresholds", ""]
+    lines.append("")
     if genuine and impostor:
         imp_max = max(impostor)
         safe = [t for t in THRESHOLDS if all(s < t for s in impostor)]
         lines.append(
-            f"- Highest impostor score seen: {imp_max:.3f}. Lowest threshold with zero false accepts here: {safe[0]:.2f}"
-            if safe
-            else f"- Highest impostor score seen: {imp_max:.3f}; no tested threshold has zero false accepts."
-        )
-        best = min(
-            THRESHOLDS,
-            key=lambda t: abs(sum(s >= t for s in impostor) / len(impostor) - sum(s < t for s in genuine) / len(genuine)),
-        )
+            f"- Highest impostor score: {imp_max:.3f}. Lowest threshold with zero false accepts: {safe[0]:.2f}"
+            if safe else f"- Highest impostor score: {imp_max:.3f}; no tested threshold has zero false accepts.")
+        best = min(THRESHOLDS, key=lambda t: abs(sum(s >= t for s in impostor) / len(impostor)
+                                                 - sum(s < t for s in genuine) / len(genuine)))
         lines.append(f"- Approximate equal-error threshold: {best:.2f}")
-        lines.append(
-            "- Project defaults: gate match >= 0.45 (with track voting), duplicate-enrollment flag > 0.60, "
-            "self-verify >= 0.45. Small datasets make these numbers rough: re-run with more people."
-        )
+        lines.append(f"- Suggested accept threshold (zero false accepts, else EER + 0.05): "
+                     f"{safe[0] if safe else min(0.7, best + 0.05):.2f}")
     else:
         lines.append("- Need at least 2 people with 2+ usable photos each.")
+    lines += ["", "Genuine:", "```", *histogram(genuine), "```", "Impostor:", "```", *histogram(impostor), "```", ""]
+    return lines
 
-    lines += [
+
+def report(root: Path, samples: list[Sample], rejected: list[str]) -> str:
+    people = sorted({s.person for s in samples})
+    lines = [
+        "# Face recognition evaluation",
         "",
-        "## Distributions",
+        f"Generated {datetime.now(UTC):%Y-%m-%d %H:%M UTC} by `scripts/face-eval.py` on `{root.name}/`.",
+        "Models: InsightFace buffalo_l (SCRFD det_10g + ArcFace w600k_r50) and, when present, antelopev2 glintr100",
+        "(ResNet-100 / Glint360K) on the same aligned crops; same quality gates as apps/face-api.",
         "",
-        "Genuine:",
-        "```",
-        *histogram(genuine),
-        "```",
-        "Impostor:",
-        "```",
-        *histogram(impostor),
-        "```",
+        f"- People: {len(people)}; usable photos: {len(samples)}; rejected photos: {len(rejected)}",
+        "- Project defaults: gate/room/self-verify match >= 0.45 (gate also votes over crops), duplicate flag > 0.60.",
+        "",
     ]
+    lines += section("buffalo_l (v1)", *pairs(samples))
+    if any(x.emb2 is not None for x in samples):
+        lines += section("glintr100 (v2, used for students enrolled with it)", *pairs(samples, v2=True))
     if rejected:
-        lines += ["", "## Rejected photos", "", *[f"- {r}" for r in rejected]]
+        lines += ["## Rejected photos", "", *[f"- {r}" for r in rejected]]
     return "\n".join(lines) + "\n"
 
 
@@ -151,6 +147,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder", type=Path, help="eval/<person>/*.jpg")
     ap.add_argument("--out", type=Path, help="also write the Markdown report here (e.g. docs/face-eval.md)")
+    ap.add_argument("--min-face-px", type=int, help="override the face-api minimum face width (camera crops are smaller)")
     args = ap.parse_args()
     if not args.folder.is_dir():
         print(f"not a folder: {args.folder}", file=sys.stderr)
@@ -161,11 +158,11 @@ def main() -> int:
     if not home.is_absolute():
         home = API_DIR / home
     engine = InsightFaceEngine(s.insightface_model, str(home), s.det_size)
-    limits = Limits(min_face_px=s.min_face_px, min_det_score=s.min_det_score, min_blur=s.min_blur_laplacian_var)
+    limits = Limits(min_face_px=args.min_face_px or s.min_face_px, min_det_score=s.min_det_score, min_blur=s.min_blur_laplacian_var)
 
     samples, rejected = load(args.folder, engine, limits)
     genuine, impostor = pairs(samples)
-    md = report(args.folder, samples, rejected, genuine, impostor)
+    md = report(args.folder, samples, rejected)
     print(md)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

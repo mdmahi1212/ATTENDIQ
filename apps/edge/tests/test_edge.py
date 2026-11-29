@@ -505,6 +505,6 @@ def test_gallery_scores_with_v2_where_the_student_has_it() -> None:
     # v1 part looks like b, but a's v2 part is a near-perfect match: a wins on the stronger model.
     live = np.concatenate([near(b1, 0.5, 44), near(a2, 0.95, 45)])
     m = g.match(live)
-    assert m.student_id == "a" and m.score > 0.9
+    assert m.student_id == "a" and m.score > 0.85  # 0.95 on glintr100, minus the 0.05 scale offset
     assert g.match(near(b1, 0.9, 46)).student_id == "b"  # 512-d (v1 only) still works
     assert g.match(np.ones(700, dtype=np.float32)).student_id is None  # wrong size: ignored, no crash

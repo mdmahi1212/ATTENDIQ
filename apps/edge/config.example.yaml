@@ -17,7 +17,7 @@ gate:
   #            presence_min_s counts as IN.
   entry_mode: line
   presence_min_s: 0.6
-  accept: 0.45                # cosine threshold (tune with scripts/face-eval.py)
+  accept: 0.40                # cosine threshold, buffalo_l scale (docs/face-eval.md; glintr100 is offset -0.05)
   margin: 0.08
   min_votes: 2
 

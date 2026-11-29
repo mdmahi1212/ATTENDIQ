@@ -150,6 +150,14 @@ def main(argv: list[str] | None = None) -> int:
         exit_gate = GatePipeline(cfg.exit.to_gate_config(cfg.gate), gallery, device_id, emit, feedback, clock=server_now,
                                  memory=gate.memory)
     body_exit = None
+    from edge.reentry import ReentryConfirm
+
+    # Back after leaving = door face + one more person in the room within 90 s (edge.reentry).
+    reentry = ReentryConfirm(lambda sid: emit(Envelope(
+        event_type=EventType.ROOM_SEEN, source_device_id=device_id, session_id=gate.session_id,
+        observed_at=server_now(), model_version="door face + room count",
+        payload={"student_id": sid, "via": "reentry_count"})) if gate.session_id is not None else None)
+    gate.on_reentry = lambda sid: reentry.door_reentry(sid, time.monotonic())
     handoff: Any = None  # edge.handoff.AppearanceHandoff, created below when both cameras track bodies
     handoff_next = [0.0]
     if exit_gate and cfg.exit.body_tracking and cfg.exit.mode == "line" and cfg.inside.enabled:
@@ -288,6 +296,7 @@ def main(argv: list[str] | None = None) -> int:
                 room_watch.reset()
             if handoff is not None:
                 handoff.reset()
+            reentry.reset()
             if door_bodies:
                 door_bodies.reset()
             log.info("session %s (%s): gallery %d students", session_id, reason, len(gallery))
@@ -474,6 +483,7 @@ def main(argv: list[str] | None = None) -> int:
                     next_count = t + cfg.inside.interval_s
                     sample = counter.add(len(kept), t)
                     inside_stats.update(raw=sample.raw, smoothed=sample.smoothed, stable=sample.stable)
+                    reentry.room_count(sample.smoothed, time.monotonic())  # smoothed (median) count
                 if liveview:
                     from edge.liveview import draw_people
 
@@ -550,6 +560,15 @@ def main(argv: list[str] | None = None) -> int:
                         final_seen[str(s["id"])] = req
                         final.start(time.monotonic())
                         log.info("final room check started (professor ending the class)")
+                    # Also near the scheduled end on its own (the professor may never press End): fresh sightings of
+                    # everyone still seated before finalize decides who left.
+                    ends = (s or {}).get("ends_at")
+                    if s and ends and final_seen.get(str(s["id"]) + ":auto") is None and not final.running:
+                        left_s = (datetime.fromisoformat(str(ends).replace("Z", "+00:00")) - server_now()).total_seconds()
+                        if 0 < left_s <= final.window_s + 20:
+                            final_seen[str(s["id"]) + ":auto"] = "auto"
+                            final.start(time.monotonic())
+                            log.info("final room check started (%.0f s before the scheduled end)", left_s)
                 except EdgeApiError as e:
                     log.warning("session poll failed: %s", e)
                 if args.direct:

@@ -112,7 +112,7 @@ class ExitYaml(BaseModel):
     min_face_px: int = 50
     # Door -> room identity handoff by body appearance (edge.handoff): names a room body whose face is never seen,
     # used only to name a leaver. Off = bodies without a face stay unnamed.
-    appearance_handoff: bool = True
+    appearance_handoff: bool = False  # 2026-11-29 demo: YOLO backbone features scored everyone 0.55-0.68 (no separation); needs a person-ReID model
     # Also follow BODIES (YOLO) across the exit line: a student whose face was seen in class is reported OUT even
     # when the face is turned away at the door; an unseen face is reported as "someone left" (needs inside.enabled).
     body_tracking: bool = True

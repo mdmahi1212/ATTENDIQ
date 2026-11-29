@@ -74,6 +74,7 @@ class GatePipeline:
         self._last_out_at = -1e9  # monotonic time of the last reported OUT (dedupe face + body trackers)
         self._t: float | None = None  # time of the frame being processed
         self._live: dict[int, list[float]] = {}  # live scores per face track (door photo-attack check)
+        self.on_reentry: Callable[[str], None] | None = None  # recognised again after an OUT (edge.reentry)
 
     # ------------------------------------------------------------ session control
     def start(self, session_id: uuid.UUID, gallery_data: dict[str, Any]) -> None:
@@ -133,6 +134,12 @@ class GatePipeline:
         for tr in ended:
             if tr.direction == "in" and not tr.decided:
                 self._decide(tr)
+        # A face track can stay open long after the face is gone (the body track id keeps it alive while the person
+        # stands at the door): decide once no face has been seen on it for a second (5-min demo: 2 walk-ins, one a
+        # return, were counted IN but never named).
+        for tr in list(self.tracker.tracks.values()):
+            if tr.direction == "in" and not tr.decided and tr.embeddings and t - tr.last_seen > 1.0:
+                self._decide(tr)
 
     def _on_cross(self, tr: Track) -> None:
         if tr.direction == "in":
@@ -188,7 +195,10 @@ class GatePipeline:
                 return Decision(None, d.score, d.margin, d.votes, d.crops)
         if d.recognised and d.student_id:
             tr.student_id = d.student_id
+            was_out = d.student_id in self.memory.left
             if self.memory.should_report_entry(d.student_id):
+                if was_out and self.on_reentry:
+                    self.on_reentry(d.student_id)
                 self.stats["recognised"] += 1
                 self._event(EventType.GATE_ENTRY_RECOGNISED, {**payload, "student_id": d.student_id})
             if self._feedback:

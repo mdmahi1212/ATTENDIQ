@@ -9,11 +9,12 @@
 
 from __future__ import annotations
 
-import statistics
 import threading
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any
+
+import numpy as np
 
 from edge.decision import Thresholds
 from edge.gallery import Gallery
@@ -81,7 +82,10 @@ class FinalCheck:
         named = by_face | self._bodies
         return {
             "seen_by_face": sorted(by_face),  # edge-only: re-sent as ROOM_SEEN, never posted with the result
-            "count": int(round(statistics.median(counts))),
+            # High end of the window, not the median: in a seated room a hidden person (behind someone, head down)
+            # makes the count too LOW far more often than YOLO11x invents one (5-min demo 2026-11-29: 4 people, the
+            # median said 3, and finalize rule G marked a student who was still there absent).
+            "count": int(round(float(np.percentile(counts, 90)))),
             "count_max": max(counts),
             "students": sorted(named),
             "unknown_faces": min(self._unknown, 99),

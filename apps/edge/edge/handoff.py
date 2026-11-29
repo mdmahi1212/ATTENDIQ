@@ -86,5 +86,5 @@ class AppearanceHandoff:
         best, sid = scores[0]
         second = scores[1][0] if len(scores) > 1 else 0.0
         ok = best >= self.accept and best - second >= self.margin
-        log.info("handoff candidate: best %.3f runner-up %.3f -> %s", best, second, sid if ok else "no name")
+        log.debug("handoff candidate: best %.3f runner-up %.3f -> %s", best, second, sid if ok else "no name")
         return (sid if ok else None), best, second

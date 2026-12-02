@@ -105,28 +105,31 @@ export default async function DemoPage() {
         </Panel>
 
         <div className="space-y-4">
-          <Panel title="Demo timing (minutes from the start)">
+          <Panel title="Demo timing (% of class duration)">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-muted-foreground">
-                  <tr><th className="py-1 pr-2 font-medium">Rule</th>{DEMO_LENGTHS.map((m) => <th key={m} className="whitespace-nowrap px-2 py-1 font-medium tabular-nums">{m} min</th>)}<th className="px-2 py-1 font-medium">Full</th></tr>
+                  <tr><th className="py-1 pr-2 font-medium">Rule</th><th className="px-2 py-1 font-medium">Class %</th><th className="px-2 py-1 font-medium">90-minute class</th><th className="px-2 py-1 font-medium">6-minute demo</th></tr>
                 </thead>
                 <tbody className="divide-y tabular-nums">
                   {(
                     [
-                      ["Present until", (m: number) => demoPolicy(m).present_until_min, "10"],
-                      ["Late until", (m: number) => demoPolicy(m).late_until_min, "30"],
-                      ["Door marks until (17%)", (m: number) => Math.round(m * 17) / 100, "12.75"],
-                      ["Count check every", (m: number) => demoPolicy(m).mismatch_interval_min, "5"],
-                      ["Professor alert at", (m: number) => m - demoPolicy(m).recheck_before_end_min, "end − 5"],
+                      ["Present until", demoPolicy(6).present_until_pct, "10 min", "40 sec"],
+                      ["Late until", demoPolicy(6).late_until_pct, "30 min", "2 min"],
+                      ["Door camera marks until", 17, "15.3 min", "61 sec"],
+                      ["First count check", demoPolicy(6).first_mismatch_check_pct, "10 min", "40 sec"],
+                      ["Count check interval", demoPolicy(6).mismatch_interval_pct, "5 min", "20 sec"],
+                      ["Verify window", demoPolicy(6).verify_window_pct, "5 min", "20 sec*"],
+                      ["Final count check", demoPolicy(6).recheck_before_end_pct, "last 5 min", "last 20 sec"],
+                      ["Recheck response window", demoPolicy(6).recheck_window_pct, "4 min", "16 sec*"],
                     ] as const
-                  ).map(([label, f, full]) => (
-                    <tr key={label}><td className="py-1.5 pr-2">{label}</td>{DEMO_LENGTHS.map((m) => <td key={m} className="px-2">{f(m)}</td>)}<td className="px-2">{full}</td></tr>
+                  ).map(([label, percent, full, short]) => (
+                    <tr key={label}><td className="py-1.5 pr-2">{label}</td><td className="px-2">{percent.toFixed(2)}%</td><td className="px-2">{full}</td><td className="px-2">{short}</td></tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">At the end: anyone who walked out and never came back is absent; anyone never seen is absent.</p>
+            <p className="mt-2 text-xs text-muted-foreground">A 6-minute video represents the same percentage points in a 6-minute session. Timer actions round to at least one minute so checks and student response windows can run. At the end, anyone who walked out and never came back is absent; anyone never seen is absent.</p>
           </Panel>
 
           <Panel title="How to run it">

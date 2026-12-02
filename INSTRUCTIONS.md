@@ -82,6 +82,8 @@ In the presentation press **5 min** instead of 10 min. Person 4 must finish "Ver
 
 ---
 
+Timing thresholds are set on **Admin → Settings → Class timing percentages**. They use the same share of class progress for a recorded demo and a university class: for example, 11.11% is 10 minutes of a 90-minute class or about 40 seconds of a 6-minute demo. Response windows remain at least one minute so a student can complete verification.
+
 ## 2. Run the demo from the videos (the presentation): ONE double-click
 
 1. Double-click **`demo\START-DEMO.bat`**. That is all. By itself it:
@@ -165,14 +167,17 @@ phone found on the Wi-Fi is the door, the next one the room (swap them on the Op
    5 / 10 / 15 min (short clock) or **Full class** (normal rules).
 4. To stop everything: close the four windows (broker, face-api, ingest, edge).
 
-Demo timing (minutes from the start):
+Demo timing (class-progress percentages):
 
-| Rule | 5 min | 10 min | 15 min | Full |
+| Rule | Percent | 90-minute class | 6-minute demo |
 |---|---|---|---|---|
-| Present until | 1 | 2 | 3 | 10 |
-| Late until | 4 | 8 | 12 | 30 |
-| Room count check every | 1 | 2 | 3 | 5 |
-| Professor alert at | 3 | 7 | 10 | end âˆ’ 5 |
+| Present until | 11.11% | 10 min | 40 sec |
+| Late until | 33.33% | 30 min | 2 min |
+| First count check | 11.11% | 10 min | 40 sec |
+| Repeat count check | 5.56% | 5 min | 20 sec |
+| Final count alert | Last 5.56% | Last 5 min | Last 20 sec |
+
+Periodic checks follow the one-minute server tick (with stable room-count samples triggering checks sooner); verify and recheck windows have a one-minute minimum.
 
 ---
 

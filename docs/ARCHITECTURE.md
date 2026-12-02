@@ -164,13 +164,13 @@ Enrollment turns 5–10 good photos into a few 512-number embedding vectors per 
 ## Class session lifecycle
 
 ```text
-Before class (T0-10: gallery loaded, cameras checked) -> On time (T0..T0+10: gate -> present)
--> Late window (T0+10..T0+30: gate -> late; mismatch check every 5 min; if C > V -> verify-now push)
--> Recheck (T_end-10: compare C vs V, push to present students, 3-5 min window; not re-verified -> left_early)
+Before class (T0-10: gallery loaded, cameras checked) -> On time (first 11.11%: gate -> present)
+-> Late window (through 33.33%: gate -> late; mismatch checks every 5.56%; if C > V -> verify-now push)
+-> Final count alert (last 5.56%: professor compares C vs V; may start recheck)
 -> Finalize (T_end: pending -> absent; lock after 48 h)
 ```
 
-The mismatch check keeps running every 5 minutes from T0 + 10 until the recheck window opens. Late-window rules apply only to *first* arrival; a student already marked is never downgraded by the time of day.
+The percentage thresholds are based on each session's actual `ends_at - starts_at` duration. Defaults preserve the former 90-minute-class thresholds (10 minutes present, 30 minutes late, 5-minute checks, and a final count alert in the last 5 minutes). A six-minute demo maps those same checkpoints to about 40 seconds, 2 minutes, 20-second check intervals, and the final 20 seconds. Timer actions round to minute resolution; student response windows have a one-minute minimum. Stable occupancy samples also trigger count checks between the minute ticks. Late-window rules apply only to *first* arrival; a student already marked is never downgraded by the time of day.
 
 **Session states:** `scheduled` → `live` (auto-started by `pg_cron` from the timetable, or by the professor) → `recheck` → `ended` → `locked`. `cancelled` can be set from `scheduled` or `live`.
 
@@ -178,7 +178,7 @@ The mismatch check keeps running every 5 minutes from T0 + 10 until the recheck 
 
 1. **scheduled → live:** an attendance row is created for every enrolled student (`pending`), the policy thresholds are copied into `class_sessions.policy` (so later setting changes don't rewrite history), the edge node gets a `start` command and downloads the session gallery, and the QR secret is generated.
 2. **live:** gate events and occupancy samples stream in, and the rule engine updates statuses and runs mismatch checks.
-3. **live → recheck:** triggered at T\_end − 10 min if C < V (or manually). A `verification_request` of kind `recheck` opens.
+3. **live → recheck:** after the professor sees the count alert in the final 5.56% of the class and starts recheck (or manually). A `verification_request` of kind `recheck` opens.
 4. **recheck → ended:** at T\_end, `finalize_session` runs. Remaining `pending` → `absent`, failed rechecks → `left_early`. The edge wipes the gallery and stops the pipelines. Students get their final status by push.
 5. **ended → locked:** after 48 h, professor edits are closed; only the appeal workflow can change a mark.
 
@@ -227,7 +227,7 @@ New tables: `ai_review_jobs` (live/final work queue and input event IDs) and `ai
 
 Two numbers drive everything here. **V** = students verified present (gate + self-verify). **C** = the stable inside count, excluding staff.
 
-### Mismatch check (runs at T0 + 10 min, then every 5 min)
+### Mismatch check (starts at 11.11% of class, then every 5.56%)
 
 | Situation | Meaning | Automatic action |
 | --- | --- | --- |
@@ -249,7 +249,7 @@ Pushing to all pending students, not a chosen few, is deliberate. The inside cam
 
 **Important limit:** indoor GPS is usually only accurate to 10–50 m and cannot tell floors apart, so a student in the next room or the corridor can pass a GPS-only check. Phones can also fake their location. Treat GPS as a supporting signal and use the rotating room QR (or the professor's manual confirmation) as the real proof of presence.
 
-### Early-leave recheck (T\_end − 10 min, configurable 5–10)
+### Early-leave recheck (professor starts it after the final count alert)
 
 1. **Compare** the stable count C with the number currently marked present/late. If C < V by more than the tolerance (default 1, for occlusion), alert the professor: "Verified 42, counted 38 — run recheck?"
 2. **Professor taps Recheck** (or sets it to run automatically). Every student currently `present` or `late` gets a push with a 3–5 min window.
@@ -265,9 +265,9 @@ The status is decided by the **earliest trusted evidence time** for the student.
 | Status | Rule (T0 = class start) | Typical evidence |
 | --- | --- | --- |
 | `pending` | Session running, no evidence yet | — |
-| `present` | Evidence at or before T0 + 10 min, **or** verified in the first mismatch window | Gate match, or self-verify after a camera miss |
-| `late` | First evidence between T0 + 10 and T0 + 30 min | Gate match or self-verify |
-| `absent` | No evidence by session end, **or** first evidence after T0 + 30 min (shown as "very late") | — |
+| `present` | Evidence at or before 11.11% of class duration, **or** verified in the first mismatch window | Gate match, or self-verify after a camera miss |
+| `late` | First evidence after 11.11% and through 33.33% of class duration | Gate match or self-verify |
+| `absent` | No evidence by session end, **or** first evidence after 33.33% (shown as "very late") | — |
 | `left_early` | Was present/late, then failed the end-of-class recheck | Recheck result + OUT events |
 | `excused` | Approved appeal or admin-entered leave (medical, official event) | Document attachment |
 

@@ -1,39 +1,29 @@
-/**
- * Demo classes: a real class whose rules run on a shortened clock, so a short recording (or a live walk-through)
- * shows every rule: present, late, room-count check -> "verify now", professor alert near the end, and
- * "left and not back" -> absent. Applied as per-session policy overrides (they win over `settings.policy`).
- * "Full class" uses the normal rules and the section's timetable length.
- */
+/** Demo classes apply the same class-progress percentages as a normal class. */
 export const DEMO_LENGTHS = [5, 10, 15] as const;
 export type DemoLength = (typeof DEMO_LENGTHS)[number];
 export const FULL_CLASS_DEFAULT_MIN = 75;
+export const TIMING_REFERENCE_MINUTES = 90;
 
 export type DemoPolicy = {
-  present_until_min: number;
-  late_until_min: number;
-  first_mismatch_check_min: number;
-  mismatch_interval_min: number;
-  count_tolerance: number;
-  stable_count_seconds: number;
-  verify_window_min: number;
-  recheck_window_min: number;
-  recheck_before_end_min: number;
+  present_until_pct: number;
+  late_until_pct: number;
+  first_mismatch_check_pct: number;
+  mismatch_interval_pct: number;
+  verify_window_pct: number;
+  recheck_window_pct: number;
+  recheck_before_end_pct: number;
 };
 
-/** Timing for a short demo class of `minutes` (5-15). Every value is whole minutes, as the rule engine expects. */
-export function demoPolicy(minutes: number): DemoPolicy {
-  const m = Math.max(5, Math.min(15, Math.round(minutes)));
-  const step = Math.max(1, Math.round(m * 0.2));
+/** Class-relative timing defaults: these preserve 10/30/10/5-minute thresholds in a 90-minute class. */
+export function demoPolicy(): DemoPolicy {
   return {
-    present_until_min: step, // 5 -> 1, 10 -> 2, 15 -> 3
-    late_until_min: Math.round(m * 0.8), // 5 -> 4, 10 -> 8, 15 -> 12
-    first_mismatch_check_min: step,
-    mismatch_interval_min: step,
-    count_tolerance: 0, // with 2-5 people one hidden face must already trigger "verify now"
-    stable_count_seconds: m <= 5 ? 20 : 30,
-    verify_window_min: Math.max(2, Math.min(5, Math.round(m * 0.3))),
-    recheck_window_min: step,
-    recheck_before_end_min: Math.max(2, Math.round(m * 0.3)), // professor alert at 3 / 7 / 10-11 min
+    present_until_pct: 11.11,
+    late_until_pct: 33.33,
+    first_mismatch_check_pct: 11.11,
+    mismatch_interval_pct: 5.56,
+    verify_window_pct: 5.56,
+    recheck_window_pct: 4.44,
+    recheck_before_end_pct: 5.56,
   };
 }
 
@@ -54,9 +44,9 @@ export function demoKind(policy: unknown): DemoKind | "demo" {
 }
 
 /** Merges the demo overrides over the session's policy (keeps every other key). */
-export function withDemoPolicy(policy: unknown, minutes: number): Record<string, unknown> {
+export function withDemoPolicy(policy: unknown): Record<string, unknown> {
   const base = policy && typeof policy === "object" && !Array.isArray(policy) ? (policy as Record<string, unknown>) : {};
-  return { ...base, ...demoPolicy(minutes) };
+  return { ...base, ...demoPolicy() };
 }
 
 /** Length of a full class: the section's longest timetable slot ("HH:MM[:SS]" times), else 75 minutes. */
@@ -67,9 +57,9 @@ export function fullClassMinutes(slots: { start_time: string; end_time: string }
 }
 
 /** One-line summary of a demo timing for buttons and confirmations. */
-export function describeDemo(minutes: number): string {
-  const p = demoPolicy(minutes);
-  return `present until ${p.present_until_min} min, late until ${p.late_until_min}, count checks every ${p.mismatch_interval_min} min, professor alert at ${minutes - p.recheck_before_end_min} min`;
+export function describeDemo(): string {
+  const p = demoPolicy();
+  return `present until ${p.present_until_pct}% and late until ${p.late_until_pct}% of class; final count check in the last ${p.recheck_before_end_pct}%`;
 }
 
 type TallyRow = { status: string; flags: string[] | null };

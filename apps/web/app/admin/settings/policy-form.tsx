@@ -9,11 +9,8 @@ type NumKey = Exclude<keyof Policy, "left_early_counts_as" | "warn_attendance_pc
 
 const GROUPS: { title: string; fields: { key: NumKey; label: string; step?: string }[] }[] = [
   {
-    title: "Status timing (minutes after class start)",
+    title: "Attendance outcomes",
     fields: [
-      { key: "present_until_min", label: "Present until" },
-      { key: "late_until_min", label: "Late until (then very late = absent)" },
-      { key: "door_marks_until_pct", label: "Door camera marks attendance for (% of class)" },
       { key: "lock_after_hours", label: "Lock session after (hours)" },
       { key: "appeal_days", label: "Appeal window (days)" },
       { key: "late_weight", label: "Late counts as (0–1 of present)", step: "0.05" },
@@ -22,11 +19,6 @@ const GROUPS: { title: string; fields: { key: NumKey; label: string; step?: stri
   {
     title: "Mismatch & recheck",
     fields: [
-      { key: "first_mismatch_check_min", label: "First mismatch check (min)" },
-      { key: "mismatch_interval_min", label: "Check every (min)" },
-      { key: "verify_window_min", label: "Verify window (min)" },
-      { key: "recheck_before_end_min", label: "Count check before end (min)" },
-      { key: "recheck_window_min", label: "Recheck window (min)" },
       { key: "count_tolerance", label: "Count tolerance (people)" },
       { key: "stable_count_seconds", label: "Stable count after (s)" },
     ],
@@ -59,6 +51,15 @@ export function PolicyForm({ policy, updatedAt }: { policy: Policy; updatedAt: s
               </div>
             </fieldset>
           ))}
+          {([
+            "present_until_pct", "late_until_pct", "first_mismatch_check_pct", "mismatch_interval_pct",
+            "verify_window_pct", "recheck_before_end_pct", "recheck_window_pct",
+          ] as const).map((key) => <input key={key} type="hidden" name={key} value={policy[key]} />)}
+          <input type="hidden" name="door_marks_until_pct" value={policy.door_marks_until_pct} />
+          {([
+            "present_until_min", "late_until_min", "first_mismatch_check_min", "mismatch_interval_min",
+            "verify_window_min", "recheck_before_end_min", "recheck_window_min",
+          ] as const).map((key) => <input key={key} type="hidden" name={key} value={policy[key]} />)}
           <fieldset className="rounded-lg border p-4">
             <legend className="px-1 text-sm font-medium">Policy outcomes</legend>
             <div className="grid gap-3 sm:grid-cols-3">

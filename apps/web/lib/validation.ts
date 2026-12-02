@@ -102,14 +102,21 @@ export const policySchema = z
   .object({
     present_until_min: z.number().int().min(0).max(60),
     late_until_min: z.number().int().min(1).max(120),
+    present_until_pct: z.number().min(0).max(100).default(11.11),
+    late_until_pct: z.number().min(0).max(100).default(33.33),
     // The door camera marks attendance only during this % of the class time (demo and live alike); later it still
     // tracks exits, re-entries and unknown faces, and late students are marked by the room camera or their phone.
     door_marks_until_pct: z.number().min(1).max(100).default(17),
     first_mismatch_check_min: z.number().int().min(1).max(60),
+    first_mismatch_check_pct: z.number().min(0).max(100).default(11.11),
     mismatch_interval_min: z.number().int().min(1).max(30),
+    mismatch_interval_pct: z.number().min(0).max(100).default(5.56),
     verify_window_min: z.number().int().min(1).max(30),
+    verify_window_pct: z.number().min(0).max(100).default(5.56),
     recheck_before_end_min: z.number().int().min(1).max(60),
+    recheck_before_end_pct: z.number().min(0).max(100).default(5.56),
     recheck_window_min: z.number().int().min(1).max(30),
+    recheck_window_pct: z.number().min(0).max(100).default(4.44),
     count_tolerance: z.number().int().min(0).max(10),
     stable_count_seconds: z.number().int().min(10).max(600),
     left_early_counts_as: z.enum(["absent", "partial"]),
@@ -128,11 +135,54 @@ export const policySchema = z
     path: ["late_until_min"],
     message: "Late window must end after the present window",
   })
+  .refine((p) => p.late_until_pct > p.present_until_pct, {
+    path: ["late_until_pct"],
+    message: "Late window must end after the present window",
+  })
   .refine((p) => p.warn_attendance_pct[0] >= p.warn_attendance_pct[1], {
     path: ["warn_attendance_pct"],
     message: "First warning level must be the higher one",
   });
 export type Policy = z.infer<typeof policySchema>;
+
+export const classTimingSchema = z.object({
+  present_until_pct: z.number().min(0).max(100),
+  late_until_pct: z.number().min(0).max(100),
+  door_marks_until_pct: z.number().min(1).max(100),
+  first_mismatch_check_pct: z.number().min(0).max(100),
+  mismatch_interval_pct: z.number().min(0.1).max(100),
+  verify_window_pct: z.number().min(0.1).max(100),
+  recheck_before_end_pct: z.number().min(0.1).max(100),
+  recheck_window_pct: z.number().min(0.1).max(100),
+}).refine((p) => p.late_until_pct > p.present_until_pct, {
+  path: ["late_until_pct"], message: "Late window must end after the present window",
+});
+export type ClassTiming = z.infer<typeof classTimingSchema>;
+
+/** Older saved policies contain only minute thresholds; display them as percentages of a 90-minute class. */
+export function policyWithTimingPercentages(value: unknown): unknown {
+  const source = value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+  const pct = (percentKey: string, minutesKey: string, defaultMinutes: number): number => {
+    const savedPercent = source[percentKey];
+    if (typeof savedPercent === "number" && Number.isFinite(savedPercent)) return savedPercent;
+    const savedMinutes = source[minutesKey];
+    const minutes = typeof savedMinutes === "number" && Number.isFinite(savedMinutes) ? savedMinutes : defaultMinutes;
+    return Math.round((minutes / 90) * 10000) / 100;
+  };
+  return {
+    ...source,
+    door_marks_until_pct: typeof source.door_marks_until_pct === "number" ? source.door_marks_until_pct : 17,
+    present_until_pct: pct("present_until_pct", "present_until_min", 10),
+    late_until_pct: pct("late_until_pct", "late_until_min", 30),
+    first_mismatch_check_pct: pct("first_mismatch_check_pct", "first_mismatch_check_min", 10),
+    mismatch_interval_pct: pct("mismatch_interval_pct", "mismatch_interval_min", 5),
+    verify_window_pct: pct("verify_window_pct", "verify_window_min", 5),
+    recheck_before_end_pct: pct("recheck_before_end_pct", "recheck_before_end_min", 5),
+    recheck_window_pct: pct("recheck_window_pct", "recheck_window_min", 4),
+  };
+}
 
 export const aiReviewSchema = z.object({
   mode: z.enum(["off", "recommend", "auto_apply"]),

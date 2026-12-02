@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
-import { aiReviewSchema, policySchema, type AiReviewSettings, type Policy } from "@/lib/validation";
+import { aiReviewSchema, policySchema, policyWithTimingPercentages, type AiReviewSettings, type Policy } from "@/lib/validation";
 import { PolicyForm } from "./policy-form";
 import { AiReviewForm } from "./ai-review-form";
 
@@ -8,7 +9,7 @@ export default async function SettingsPage() {
   const supabase = await createClient();
   const { data } = await supabase.from("settings").select("value, updated_at").eq("key", "policy").maybeSingle();
   const { data: aiData } = await supabase.from("settings").select("value, updated_at").eq("key", "ai_review").maybeSingle();
-  const parsed = policySchema.safeParse(data?.value);
+  const parsed = policySchema.safeParse(policyWithTimingPercentages(data?.value));
   const aiParsed = aiReviewSchema.safeParse(aiData?.value ?? {
     mode: "off", model: "qwen2.5:3b", live_checks: true, auto_apply_min_confidence: 0.98,
   });
@@ -16,8 +17,12 @@ export default async function SettingsPage() {
     <>
       <PageHeader
         title="Settings"
-        description="Default attendance policy. Each session copies it when it starts, so changes never rewrite history."
+        description="Default attendance policy. Each session copies settings when it starts, so changes never rewrite history."
       />
+      <Link href="/admin/settings/class-timing" className="mb-6 block rounded-xl border p-4 transition-colors hover:bg-muted/50">
+        <span className="font-medium">Class timing percentages</span>
+        <span className="mt-1 block text-sm text-muted-foreground">Set when attendance and count checks run as a percentage of each class.</span>
+      </Link>
       {parsed.success ? (
         <PolicyForm policy={parsed.data as Policy} updatedAt={data?.updated_at ?? null} />
       ) : (

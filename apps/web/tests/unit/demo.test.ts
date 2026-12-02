@@ -2,19 +2,24 @@ import { describe, expect, it } from "vitest";
 import { DEMO_LENGTHS, demoPolicy, describeDemo, fullClassMinutes, withDemoPolicy } from "@/lib/demo";
 
 describe("demo class timing", () => {
-  it.each([...DEMO_LENGTHS, 6, 7, 8, 9, 11, 12, 13, 14])("keeps the rule order inside a %i-minute class", (m) => {
+  it.each([...DEMO_LENGTHS, 6, 7, 8, 9, 11, 12, 13, 14])("uses the same percentage timing for a %i-minute class", (m) => {
     const p = demoPolicy(m);
-    expect(p.present_until_min).toBeGreaterThanOrEqual(1);
-    expect(p.present_until_min).toBeLessThan(p.late_until_min);
-    expect(p.late_until_min).toBeLessThan(m);
-    expect(m - p.recheck_before_end_min).toBeGreaterThan(p.first_mismatch_check_min); // alert after the first check
-    expect(p.verify_window_min).toBeLessThan(m - p.first_mismatch_check_min);
-    expect(Object.values(p).every((v) => Number.isInteger(v))).toBe(true);
+    expect(p.present_until_pct).toBeLessThan(p.late_until_pct);
+    expect(p.late_until_pct).toBeLessThan(100);
+    expect(p.first_mismatch_check_pct).toBeLessThan(100 - p.recheck_before_end_pct);
+    expect(p.verify_window_pct).toBeLessThan(100 - p.first_mismatch_check_pct);
+    expect(Object.values(p).every((v) => v > 0 && v < 100)).toBe(true);
   });
 
-  it("uses the agreed 10-minute timing", () => {
-    expect(demoPolicy(10)).toMatchObject({ present_until_min: 2, late_until_min: 8, mismatch_interval_min: 2, recheck_before_end_min: 3 });
-    expect(describeDemo(10)).toContain("professor alert at 7 min");
+  it("maps a six-minute video to the same class percentages as a 90-minute class", () => {
+    expect(demoPolicy(6)).toMatchObject({
+      present_until_pct: 11.11,
+      late_until_pct: 33.33,
+      first_mismatch_check_pct: 11.11,
+      mismatch_interval_pct: 5.56,
+      recheck_before_end_pct: 5.56,
+    });
+    expect(describeDemo(6)).toContain("present until 11.11%");
   });
 
   it("overrides only the timing keys and keeps the rest of the session policy", () => {

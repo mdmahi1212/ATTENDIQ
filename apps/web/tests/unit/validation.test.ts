@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   cameraGeometrySchema,
+  classTimingSchema,
   courseSchema,
   enrollmentSchema,
   personSchema,
   policySchema,
+  policyWithTimingPercentages,
   roomSchema,
   semesterSchema,
   timetableSlotSchema,
@@ -88,6 +90,16 @@ describe("zod schemas", () => {
     expect(policySchema.safeParse({ ...DEFAULT_POLICY, late_until_min: 5 }).success).toBe(false);
     expect(policySchema.safeParse({ ...DEFAULT_POLICY, warn_attendance_pct: [70, 85] }).success).toBe(false);
     expect(policySchema.safeParse({ ...DEFAULT_POLICY, verify_threshold: 1.5 }).success).toBe(false);
+  });
+
+  it("converts legacy minute settings into 90-minute class percentages", () => {
+    const normalized = policySchema.parse(policyWithTimingPercentages(DEFAULT_POLICY));
+    expect(normalized.present_until_pct).toBe(11.11);
+    expect(normalized.late_until_pct).toBe(33.33);
+    expect(normalized.mismatch_interval_pct).toBe(5.56);
+    expect(policySchema.safeParse({ ...normalized, late_until_pct: 5 }).success).toBe(false);
+    expect(classTimingSchema.safeParse(normalized).success).toBe(true);
+    expect(classTimingSchema.safeParse({ ...normalized, late_until_pct: normalized.present_until_pct }).success).toBe(false);
   });
 
   it("camera geometry: normalised points, ROI ≥ 3, line = 2", () => {

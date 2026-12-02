@@ -5,10 +5,17 @@ import { DayBars, Empty, LiveDot, Panel, Ring, StatCard } from "@/components/das
 import { StateBadge } from "@/components/state-badge";
 import { deviceHealth } from "@/lib/status";
 import { dailySeries, rateOf, type Att } from "@/lib/stats";
+import { fetchAllRows } from "@/lib/supabase/paged";
 import { createClient } from "@/lib/supabase/server";
 import { ageSeconds, fmtSeoul, seoulToday } from "@/lib/time";
 
 const DAYS = 14;
+
+type AdminAttRow = {
+  status: string;
+  class_sessions: { session_date: string; is_simulation: boolean; state: string };
+  profiles: { is_simulated: boolean } | null;
+};
 
 export default async function AdminDashboard() {
   const supabase = await createClient();
@@ -30,14 +37,18 @@ export default async function AdminDashboard() {
       .eq("session_date", today)
       .neq("state", "cancelled")
       .order("starts_at"),
-    supabase
-      .from("attendance")
-      .select("status, class_sessions!inner(session_date, is_simulation, state), profiles!attendance_student_id_fkey!inner(is_simulated)")
-      .gte("class_sessions.session_date", from)
-      .eq("class_sessions.is_simulation", false)
-      .eq("profiles.is_simulated", false)
-      .neq("class_sessions.state", "cancelled")
-      .limit(10000),
+    fetchAllRows<AdminAttRow>((f, t) =>
+      supabase
+        .from("attendance")
+        .select("status, class_sessions!inner(session_date, is_simulation, state), profiles!attendance_student_id_fkey!inner(is_simulated)")
+        .gte("class_sessions.session_date", from)
+        .eq("class_sessions.is_simulation", false)
+        .eq("profiles.is_simulated", false)
+        .neq("class_sessions.state", "cancelled")
+        .order("student_id")
+        .order("session_id")
+        .range(f, t),
+    ),
     supabase.from("audit_log").select("id, at, action, entity, reason").order("at", { ascending: false }).limit(7),
     supabase.from("edge_devices").select("name, kind, last_seen").eq("is_active", true).order("name"),
     // Attendance the rules could not settle alone this week: not seen in the room, or a camera had a problem.
@@ -49,7 +60,7 @@ export default async function AdminDashboard() {
       .eq("class_sessions.is_simulation", false),
   ]);
 
-  const rows = (att.data ?? []).map((r) => ({ date: r.class_sessions!.session_date, status: r.status as Att }));
+  const rows = att.map((r) => ({ date: r.class_sessions.session_date, status: r.status as Att }));
   const series = dailySeries(rows, today, DAYS);
   const week = rateOf(rows.filter((r) => r.date >= series[DAYS - 7].date).map((r) => r.status));
   const todaySessions = (sessions.data ?? []).filter((s) => !s.is_simulation);

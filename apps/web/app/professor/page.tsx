@@ -5,8 +5,16 @@ import { Empty, LiveDot, Panel, Ring, StatCard } from "@/components/dash";
 import { StateBadge } from "@/components/state-badge";
 import { requireRole } from "@/lib/auth";
 import { atRisk, rateOf, type Att } from "@/lib/stats";
+import { fetchAllRows } from "@/lib/supabase/paged";
 import { createClient } from "@/lib/supabase/server";
 import { fmtSeoul, hhmm, seoulToday, weekdayLabel } from "@/lib/time";
+
+type ProfessorAttRow = {
+  student_id: string;
+  status: string;
+  class_sessions: { section_id: string; session_date: string; is_simulation: boolean; state: string };
+  profiles: { full_name: string | null; is_simulated: boolean } | null;
+};
 
 function greeting(hour: number): string {
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -17,7 +25,7 @@ export default async function ProfessorHome() {
   const supabase = await createClient();
   const today = seoulToday();
   const from = new Date(new Date(`${today}T00:00:00Z`).getTime() - 29 * 86_400_000).toISOString().slice(0, 10);
-  const [{ data: sections }, { data: todayRows }, { data: att }, { count: openAppeals }, { data: toReview }] = await Promise.all([
+  const [{ data: sections }, { data: todayRows }, att, { count: openAppeals }, { data: toReview }] = await Promise.all([
     supabase
       .from("section_staff")
       .select("staff_role, sections(id, section_no, courses(code, title), semesters(name), rooms(code), enrollments(count), timetable_slots(weekday, start_time, end_time))")
@@ -28,14 +36,18 @@ export default async function ProfessorHome() {
       .eq("session_date", today)
       .neq("state", "cancelled")
       .order("starts_at"),
-    supabase
-      .from("attendance")
-      .select("student_id, status, class_sessions!inner(section_id, session_date, is_simulation, state), profiles!attendance_student_id_fkey!inner(full_name, is_simulated)")
-      .gte("class_sessions.session_date", from)
-      .eq("class_sessions.is_simulation", false)
-      .neq("class_sessions.state", "cancelled")
-      .eq("profiles.is_simulated", false)
-      .limit(10000),
+    fetchAllRows<ProfessorAttRow>((f, t) =>
+      supabase
+        .from("attendance")
+        .select("student_id, status, class_sessions!inner(section_id, session_date, is_simulation, state), profiles!attendance_student_id_fkey!inner(full_name, is_simulated)")
+        .gte("class_sessions.session_date", from)
+        .eq("class_sessions.is_simulation", false)
+        .neq("class_sessions.state", "cancelled")
+        .eq("profiles.is_simulated", false)
+        .order("student_id")
+        .order("session_id")
+        .range(f, t),
+    ),
     supabase.from("appeals").select("*", { count: "exact", head: true }).eq("status", "open"),
     // Records the rules flagged for the professor (RLS: only this professor's classes).
     supabase
@@ -50,7 +62,7 @@ export default async function ProfessorHome() {
 
   const mySections = (sections ?? []).map((s) => s.sections).filter((s): s is NonNullable<typeof s> => Boolean(s));
   const sectionIds = new Set(mySections.map((s) => s.id));
-  const rows = (att ?? []).filter((r) => sectionIds.has(r.class_sessions!.section_id));
+  const rows = att.filter((r) => sectionIds.has(r.class_sessions.section_id));
   const bySection = new Map<string, Att[]>();
   for (const r of rows) bySection.set(r.class_sessions!.section_id, [...(bySection.get(r.class_sessions!.section_id) ?? []), r.status as Att]);
   const overall = rateOf(rows.map((r) => r.status as Att));

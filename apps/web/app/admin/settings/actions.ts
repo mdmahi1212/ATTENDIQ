@@ -5,7 +5,7 @@ import { assertRole } from "@/lib/auth";
 import { dbMessage } from "@/lib/admin-action";
 import { fromZodError, type ActionState } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
-import { policySchema } from "@/lib/validation";
+import { aiReviewSchema, policySchema } from "@/lib/validation";
 
 /** Saves the default policy. Running sessions keep the snapshot copied at their start. */
 export async function savePolicy(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -30,4 +30,29 @@ export async function savePolicy(_prev: ActionState, form: FormData): Promise<Ac
   if (msg) return { ok: false, message: msg };
   revalidatePath("/admin/settings");
   return { ok: true, message: "Policy saved. It applies to sessions that start from now on." };
+}
+
+/** AI findings are recommendations by default; automatic corrections require an explicit admin setting. */
+export async function saveAiReview(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await assertRole("admin");
+  } catch {
+    return { ok: false, message: "You are not allowed to do that." };
+  }
+  const parsed = aiReviewSchema.safeParse({
+    mode: form.get("mode"),
+    model: form.get("model"),
+    live_checks: form.get("live_checks") === "on",
+    auto_apply_min_confidence: Number(form.get("auto_apply_min_confidence")),
+  });
+  if (!parsed.success) return fromZodError(parsed.error);
+  const supabase = await createClient();
+  const { error } = await supabase.from("settings").upsert({
+    key: "ai_review", value: parsed.data, updated_at: new Date().toISOString(),
+  });
+  const msg = dbMessage(error);
+  if (msg) return { ok: false, message: msg };
+  revalidatePath("/admin/settings");
+  revalidatePath("/admin/ai-review");
+  return { ok: true, message: "AI review settings saved." };
 }

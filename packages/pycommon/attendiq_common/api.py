@@ -96,5 +96,15 @@ class EdgeApi:
     def session_results(self, session_id: str) -> dict[str, Any]:
         return self._call("GET", f"/sessions/{session_id}/results").json()
 
+    def claim_ai_review_job(self) -> dict[str, Any] | None:
+        res = self._call("GET", "/ai-review/jobs")
+        return None if res.status_code == 204 else res.json()
+
+    def defer_ai_review_job(self, job_id: str, reason: str) -> None:
+        self._call("POST", f"/ai-review/jobs/{job_id}/defer", json={"reason": reason[:300]})
+
+    def submit_ai_review(self, job_id: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._call("POST", f"/ai-review/jobs/{job_id}/result", json={"findings": findings}).json()
+
     def publish_face_api_url(self, url: str) -> None:
         self._call("POST", "/face-api-url", json={"url": url})

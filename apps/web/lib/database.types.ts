@@ -176,6 +176,18 @@ export type Database = {
           },
         ]
       }
+      ai_review_jobs: {
+        Row: { id: string; session_id: string; room_id: string | null; stage: string; status: string; model: string; mode: string; created_at: string; updated_at: string; claimed_by: string | null; claimed_at: string | null; completed_at: string | null; error: string | null; input_event_ids: string[] }
+        Insert: { id?: string; session_id: string; room_id?: string | null; stage: string; status?: string; model: string; mode: string; created_at?: string; updated_at?: string; claimed_by?: string | null; claimed_at?: string | null; completed_at?: string | null; error?: string | null; input_event_ids?: string[] }
+        Update: { id?: string; session_id?: string; room_id?: string | null; stage?: string; status?: string; model?: string; mode?: string; created_at?: string; updated_at?: string; claimed_by?: string | null; claimed_at?: string | null; completed_at?: string | null; error?: string | null; input_event_ids?: string[] }
+        Relationships: []
+      }
+      ai_review_findings: {
+        Row: { id: string; job_id: string; session_id: string; student_id: string; current_status: Database["public"]["Enums"]["att_status"]; proposed_status: Database["public"]["Enums"]["att_status"]; confidence: number; reason: string; evidence_event_ids: string[]; resolution: string; model: string; prompt_version: string; created_at: string; resolved_at: string | null; resolved_by: string | null }
+        Insert: { id?: string; job_id: string; session_id: string; student_id: string; current_status: Database["public"]["Enums"]["att_status"]; proposed_status: Database["public"]["Enums"]["att_status"]; confidence: number; reason: string; evidence_event_ids?: string[]; resolution?: string; model: string; prompt_version?: string; created_at?: string; resolved_at?: string | null; resolved_by?: string | null }
+        Update: { id?: string; job_id?: string; session_id?: string; student_id?: string; current_status?: Database["public"]["Enums"]["att_status"]; proposed_status?: Database["public"]["Enums"]["att_status"]; confidence?: number; reason?: string; evidence_event_ids?: string[]; resolution?: string; model?: string; prompt_version?: string; created_at?: string; resolved_at?: string | null; resolved_by?: string | null }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -1464,6 +1476,8 @@ export type Database = {
       }
     }
     Functions: {
+      apply_ai_review_finding: { Args: { p_auto?: boolean; p_finding: string }; Returns: string }
+      claim_ai_review_job: { Args: { p_device: string }; Returns: Json }
       add_attendance_flag: {
         Args: { p_flag: string; p_session: string; p_student: string }
         Returns: undefined

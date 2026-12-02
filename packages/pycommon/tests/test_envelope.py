@@ -61,3 +61,27 @@ def test_clock_offset_from_date_header() -> None:
     for _ in range(3):
         api.current_session("B204")
     assert 155 <= api.clock_offset <= 157.5
+
+
+def test_ai_review_job_api_paths() -> None:
+    import httpx
+
+    from attendiq_common.api import EdgeApi
+
+    seen: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, request.url.path))
+        if request.method == "GET":
+            return httpx.Response(200, json={"id": "job-1"})
+        return httpx.Response(200, json={"stored": 1, "applied": 0})
+
+    api = EdgeApi("http://x", "k", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    assert api.claim_ai_review_job() == {"id": "job-1"}
+    api.defer_ai_review_job("job-1", "GPU busy")
+    assert api.submit_ai_review("job-1", [{"student_id": "student-1"}]) == {"stored": 1, "applied": 0}
+    assert [path for _, path in seen] == [
+        "/api/edge/v1/ai-review/jobs",
+        "/api/edge/v1/ai-review/jobs/job-1/defer",
+        "/api/edge/v1/ai-review/jobs/job-1/result",
+    ]

@@ -213,6 +213,16 @@ The edge node runs two independent pipelines, one per camera. Both send small JS
 - **Gallery hygiene:** session embeddings are held only in RAM and wiped when the session ends.
 - **Auto-recovery:** if a stream drops (phone sleeps or the IP changes), the service reconnects with backoff and raises an alert after 3 failures.
 
+## Local AI attendance audit
+
+The optional Ollama worker runs on the edge laptop and reviews ordered gate, room, occupancy, and verification-attempt history. It receives student IDs and event references, not names, images, embeddings, GPS coordinates, or database credentials. The Next.js server issues scoped jobs using the edge device key; only Next.js writes review results to Postgres.
+
+Admins choose **Off**, **Recommend**, or **Auto-apply** in Admin → Settings and select an allowlisted local model. Off is the default. The current local model choices are discovered and recorded in `apps/edge/edge/ai_review.py`; live inference requires GPU utilization below 30%, enough free VRAM for the selected model, and CPU below 65%. Otherwise the worker defers the live job. Final review runs after the session is finalized and may use CPU fallback.
+
+Recommendations are saved with the model tag, prompt version, proposed/current status, confidence, reason, and cited event IDs for Admin → AI review. Auto-apply requires at least 98% model confidence and a deterministic database check. It can promote `pending`/`absent` to `present`/`late` only when trusted evidence and timing rules support that status. After finalization, it can mark `present`/`late` absent only when the model cites the student's latest recognized exit and there is no later re-entry, room sighting, passed verification, manual mark, or appeal. It protects manual/appeal decisions, `excused`, `left_early`, locked sessions, and `needs_review`. The attendance audit trigger records the model and reason.
+
+New tables: `ai_review_jobs` (live/final work queue and input event IDs) and `ai_review_findings` (review history and resolution). Live jobs are refreshed as relevant events arrive; finalization supersedes queued live work and creates a final review. Delayed events after finalization enqueue a fresh final review.
+
 ## Mismatch handling, self-verification and early-leave recheck
 
 Two numbers drive everything here. **V** = students verified present (gate + self-verify). **C** = the stable inside count, excluding staff.
@@ -484,6 +494,7 @@ There are three channels: **HTTPS** for request/response, **MQTT** for device ev
 | `POST /api/push/subscribe` | Any user | Save a Web Push subscription |
 | `GET /edge/v1/sessions/current?room=` | Edge (device key) | Active session + its policy |
 | `GET /edge/v1/sessions/{id}/gallery` | Edge (device key) | Embeddings of enrolled students only |
+| `GET /edge/v1/ai-review/jobs` · `POST /edge/v1/ai-review/jobs/{id}/{defer,result}` | Edge (device key) | Claim local LLM audit job; defer or submit cited findings |
 | `POST /edge/v1/heartbeat` | Edge | Health + FPS per camera |
 
 ### MQTT topics (broker: Mosquitto on the LAN, bridged to the cloud ingest worker)

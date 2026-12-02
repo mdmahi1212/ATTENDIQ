@@ -3,6 +3,9 @@
 Kept up to date after every change. Short steps only. Setting up a brand-new laptop: `README.md` (Quick start).
 Accounts and passwords are NOT written here (this repo is public): use the ones you already have.
 
+## AI attendance review
+In **Admin → Settings → AI attendance review**, choose Off, Recommend, or Auto-apply and select one of the installed local models. The current machine has `qwen2.5:3b`, `qwen2.5:3b-omb-32k`, `qwen3.5:9b`, and `qwen3.5:9b-omb-64k`; install another supported tag with `ollama pull <model>` before selecting it. The edge worker reviews live only when GPU utilization, free VRAM, and CPU headroom are sufficient; otherwise it defers to after class. AI findings are in **Admin → AI review**. Auto-apply is limited to eligible high-confidence corrections (minimum 98%) and deterministic attendance rules; manual, appealed, excused, left-early, and locked records are protected.
+
 ---
 
 > **2026-11-29: more accurate face model (glintr100).** Tanim, Fahad, Sourav, jidan, Jjjj and Nahid already have it (taken from the demo videos, no re-enroll). Only **Mahi and Fahim** need it: do **Face enrollment once more** with the face API running, or appear in a recorded video and run `scriptsackfill-v2-from-footage.py`. Until then they are matched with the old model (still works). The model file is in `apps/face-api/models/models/antelopev2/` (not in git).

@@ -1,6 +1,6 @@
 # PROGRESS
 
-Last updated: 2026-11-23 (see docs/HANDOFF.md for the 2026-11-22..23 rounds)
+Last updated: 2026-12-02
 
 ## Phase status
 
@@ -14,7 +14,19 @@ Last updated: 2026-11-23 (see docs/HANDOFF.md for the 2026-11-22..23 rounds)
 | 5 Edge + MQTT + ingest + simulator | LIVE TEST PASSED — only the recorded-video check is open | see Gate 5 below |
 | 6 Occupancy + live dashboard + self-verify | DONE (commit c53a737) | see Gate 6 below |
 | 7 Recheck, finalize, appeals, reports | DONE (commit ea450a3) | see Gate 7 below |
-| 8 ESP32, hardening, docs | BUILT — live demo partly done + Wi-Fi cut passed 2026-11-22; remaining demo steps open | see Gate 8 below |
+| 8 ESP32, hardening, docs | DONE — user reports they personally completed the remaining gate checks on 2026-12-02; Codex did not recheck at user request | see Gate 8 below |
+| 9 Local LLM attendance audit | IMPLEMENTATION IN PROGRESS — admin controls, local worker, guarded findings, and DB migration added; local Ollama/DB integration still needs setup and verification | see Phase 9 below |
+
+### Phase 8 user confirmation
+On 2026-12-02, the user stated they personally tested Phase 8 and confirmed it works, and asked Codex not to rerun those checks. The older Gate 8 table below records the last Codex-observed results; it was not rechecked during this turn.
+
+### Phase 9 — Local LLM attendance audit (2026-12-02)
+- Added Admin → Settings controls: Off / Recommend / Auto-apply, model selector (`qwen2.5:3b`, `qwen2.5:3b-omb-32k`, `qwen3.5:9b`, `qwen3.5:9b-omb-64k`), live-check toggle, and minimum auto-apply confidence (0.98–1.00). Default is Off.
+- Added Ollama worker on the edge laptop, queue/result/defer device APIs, chronological edge + verification timeline, Admin → AI review queue, and migrations for jobs/findings.
+- Auto-apply is SQL-guarded: it corrects pending/absent → present/late only when trusted evidence/timing match, and after finalization marks present/late absent only when the cited latest recognized OUT has no later re-entry, room sighting, passed verification, manual mark, or appeal. Manual/appeal/excused/left-early/locked/needs-review records are protected. Other proposed changes stay in the admin queue.
+- Data minimization: no student names, images, embeddings, or GPS coordinates go to Ollama; model has no database credentials. Audit findings retain prompt/model tags and cited source IDs.
+- Checks: web typecheck ✅, lint ✅, unit tests 160 ✅; edge pytest 109 ✅, ruff ✅; pycommon tests 6 ✅. Added `supabase/tests/ai_review.test.sql`, but it is **NOT RUN** because the repo `.env`/`SUPABASE_DB_URL` is absent. Production build **NOT VERIFIED**: sandbox networking blocked Next.js from fetching Geist fonts from Google Fonts. Local Ollama inference is verified: `qwen2.5:3b` returned schema-shaped JSON from localhost. Supabase REST read connectivity is verified, but the Supabase SQL/migration connector is not exposed in this Codex session and CLI access token/direct DB URL are absent; migration remains **NOT APPLIED/TESTED**.
+- Verified local model inventory: `qwen2.5:3b`, `qwen2.5:3b-omb-32k`, `qwen3.5:9b`, `qwen3.5:9b-omb-64k`; local inference smoke prompt passed with `qwen2.5:3b`. For another supported tag, use `ollama pull <model>`; set `OLLAMA_BASE_URL` in `apps/edge/.env`; apply the migration through the project's normal Supabase deployment workflow.
 
 ### Counting model -> YOLO11x (2026-11-22, user decision)
 Benchmarked on this laptop's CPU (Ultralytics 8.4.215, torch CPU) with real pictures: InsightFace sample (6 people), 2 people from the iPhone, an empty room. All three models counted every picture correctly (6/6, 2/2, 0/0): yolov8n ~35 ms, yolo11n ~33 ms, **yolo11x ~400 ms** per frame. Counting runs once every 3 s, so yolo11x (largest, most accurate YOLO11; better on far / partly hidden people and fewer false persons) fits. Weights `yolo11x.pt` copied from the user's local `C:\dev\bowlersense\models` into `apps/edge/models/` (gitignored); `YOLO_WEIGHTS=./models/yolo11x.pt`. `tests/test_real_yolo.py` now runs on both models (36 edge tests pass). NOT VERIFIED live: CPU load with both cameras during a class (phone 1 was off when the edge restarted). The laptop has an NVIDIA GPU (CUDA works in bowlersense); the edge now uses the GPU too (user decision): `apps/edge/requirements-gpu.txt` = torch 2.14.1+cu130 / torchvision 0.29.1+cu130 (the newest cu130 build; same pair bowlersense runs; requirements.txt stays CPU so any laptop can install). Ultralytics did NOT pick the GPU by itself, so `inside.device: auto` (new) selects `0` when CUDA is available. Measured: yolo11x **27 ms on the RTX 3060 vs 361 ms on CPU**, 6/6 people both; edge log shows `yolo11x.pt on GPU`. **Faces on GPU too** (user decision): onnxruntime -> onnxruntime-gpu 1.32.0 (same version bowlersense runs; uses the CUDA/cuDNN DLLs of the CUDA torch via `ort.preload_dlls()`), `gate.device: auto`; InsightFace buffalo_l **44 ms on GPU vs 238 ms on CPU** per frame with 6 faces, embeddings identical (cosine 1.0 for all 6), so recognition scores are unchanged; edge log shows `detector ready on GPU`; 38 edge tests pass. NOT VERIFIED live during a class (phone 1 off). apps/face-api (enrollment / self-verify) still runs on CPU.

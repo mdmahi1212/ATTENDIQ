@@ -247,6 +247,16 @@ SQL tests in `supabase/tests/` (pgTAP via `npx supabase test db` if Docker is av
 4. Cutting the Wi-Fi for 1 minute mid-session loses no events (outbox replay verified in the DB).
 5. `docs/CISCO_LAYERS.md` maps every component to a layer.
 
+## PHASE 9 — Local LLM attendance audit
+
+- Admin settings: Off / Recommend / Auto-apply, local model selector, live checks toggle, and a minimum confidence setting (never below 98%). Default is Off.
+- Local Ollama worker on the edge laptop reviews chronological edge and verification events. It receives no images, face embeddings, names, GPS coordinates, or database credentials. It defers live inference when GPU or CPU headroom is low and processes a final review after class.
+- Store each job and finding with input event IDs, model tag, prompt version, current/proposed statuses, explanation, confidence, and resolution.
+- Recommend mode queues findings for admin review. Auto-apply mode is constrained by deterministic SQL: only pending/absent → present/late upgrades supported by trusted evidence and policy timing; protect manual/appeal/excused/left-early/locked/left-no-return/needs-review cases. All attendance changes use the existing audit trigger.
+- Tests: unit-test strict model output validation and evidence binding; SQL-test both auto-apply predicates (supported arrival correction and terminal exit without return), stale finding handling, and RLS; build and check the admin settings/review pages.
+
+**GATE 9:** with Ollama and the selected local model installed, verify admin mode/model changes reach the edge, live jobs defer under load, final review runs after class, recommendation approval is audited, and auto-apply changes only an eligible status with the exact cited evidence. Run SQL, Python, Vitest, Playwright, lint, typecheck, and build.
+
 ---
 
 Start now with PHASE 0. Read `CLAUDE.md` and `docs/ARCHITECTURE.md` first, then tell me in a short list what you understood the system to be, any contradictions you found, and the exact accounts/keys you need from me.

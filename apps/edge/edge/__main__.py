@@ -28,6 +28,7 @@ import psutil
 from attendiq_common import topics
 from attendiq_common.api import EdgeApi, EdgeApiError
 from attendiq_common.envelope import Envelope, EventType
+from edge.ai_review import run_worker as run_ai_review_worker
 from edge.camera import Camera, rotate_frame
 from edge.config import Env, load_yaml, resolve
 from edge.gallery import Gallery
@@ -618,6 +619,7 @@ def main(argv: list[str] | None = None) -> int:
             stop.wait(0.5)
 
     threading.Thread(target=background, daemon=True, name="background").start()
+    threading.Thread(target=run_ai_review_worker, args=(api, stop, env.ollama_base_url), daemon=True, name="ai-review").start()
 
     # ------------------------------------------------------------ inside camera (occupancy)
     inside_cam: Camera | None = None

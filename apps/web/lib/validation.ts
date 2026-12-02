@@ -134,6 +134,14 @@ export const policySchema = z
   });
 export type Policy = z.infer<typeof policySchema>;
 
+export const aiReviewSchema = z.object({
+  mode: z.enum(["off", "recommend", "auto_apply"]),
+  model: z.enum(["qwen2.5:3b", "qwen2.5:3b-omb-32k", "qwen3.5:9b", "qwen3.5:9b-omb-64k"]),
+  live_checks: z.boolean(),
+  auto_apply_min_confidence: z.number().min(0.98).max(1),
+});
+export type AiReviewSettings = z.infer<typeof aiReviewSchema>;
+
 export const DEVICE_KINDS = ["edge", "ingest", "simulator", "esp32"] as const;
 export const deviceSchema = z.object({
   name: z.string().trim().min(2).max(60),

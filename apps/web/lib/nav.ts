@@ -42,6 +42,7 @@ const GROUPS: Record<Role, NavGroup[]> = {
       label: "System",
       items: [
         { href: "/admin/demo", label: "Demo", icon: "play" },
+        { href: "/admin/ai-review", label: "AI review", icon: "scan" },
         { href: "/admin/settings", label: "Settings", icon: "settings" },
         { href: "/operator", label: "Devices (operator)", icon: "cpu" },
         inbox,

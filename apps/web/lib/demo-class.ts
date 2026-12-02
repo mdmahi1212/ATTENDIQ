@@ -34,7 +34,7 @@ export async function startDemoClass(
     if (e1) throw new Error(e1.message);
     // demo_kind: recorded videos / live phones / website button (Admin -> Demo -> Past demo classes).
     const base = s.policy && typeof s.policy === "object" && !Array.isArray(s.policy) ? s.policy : {};
-    const policy = length === "full" ? { ...base, demo_kind: kind } : { ...withDemoPolicy(s.policy, minutes), demo_kind: kind };
+    const policy = length === "full" ? { ...base, demo_kind: kind } : { ...withDemoPolicy(s.policy), demo_kind: kind };
     // staff_count 0: no professor walks through a short demo, so every person the room camera counts is a student.
     const { error: e2 } = await admin
       .from("class_sessions")

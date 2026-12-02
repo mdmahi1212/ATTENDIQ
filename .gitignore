@@ -76,3 +76,6 @@ demo/logs/
 
 # Local exports of personal / biometric data (face embeddings). Never commit.
 local-data/
+
+.vercel
+.env*

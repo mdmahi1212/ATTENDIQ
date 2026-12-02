@@ -84,7 +84,7 @@ export default async function DemoPage() {
                           fields={{ id: s.id, length: String(m) }}
                           label={`${m} min`}
                           variant={m === 10 ? "default" : "outline"}
-                          confirm={`Start a real ${m}-minute demo class now (${describeDemo(m)})? Enrolled students who are not seen end absent.`}
+                          confirm={`Start a real ${m}-minute demo class now (${describeDemo()})? Enrolled students who are not seen end absent.`}
                         />
                       ))}
                       <RowAction
@@ -114,14 +114,14 @@ export default async function DemoPage() {
                 <tbody className="divide-y tabular-nums">
                   {(
                     [
-                      ["Present until", demoPolicy(6).present_until_pct, "10 min", "40 sec"],
-                      ["Late until", demoPolicy(6).late_until_pct, "30 min", "2 min"],
+                      ["Present until", demoPolicy().present_until_pct, "10 min", "40 sec"],
+                      ["Late until", demoPolicy().late_until_pct, "30 min", "2 min"],
                       ["Door camera marks until", 17, "15.3 min", "61 sec"],
-                      ["First count check", demoPolicy(6).first_mismatch_check_pct, "10 min", "40 sec"],
-                      ["Count check interval", demoPolicy(6).mismatch_interval_pct, "5 min", "20 sec"],
-                      ["Verify window", demoPolicy(6).verify_window_pct, "5 min", "20 sec*"],
-                      ["Final count check", demoPolicy(6).recheck_before_end_pct, "last 5 min", "last 20 sec"],
-                      ["Recheck response window", demoPolicy(6).recheck_window_pct, "4 min", "16 sec*"],
+                      ["First count check", demoPolicy().first_mismatch_check_pct, "10 min", "40 sec"],
+                      ["Count check interval", demoPolicy().mismatch_interval_pct, "5 min", "20 sec"],
+                      ["Verify window", demoPolicy().verify_window_pct, "5 min", "20 sec*"],
+                      ["Final count check", demoPolicy().recheck_before_end_pct, "last 5 min", "last 20 sec"],
+                      ["Recheck response window", demoPolicy().recheck_window_pct, "4 min", "16 sec*"],
                     ] as const
                   ).map(([label, percent, full, short]) => (
                     <tr key={label}><td className="py-1.5 pr-2">{label}</td><td className="px-2">{percent.toFixed(2)}%</td><td className="px-2">{full}</td><td className="px-2">{short}</td></tr>

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RowAction } from "@/components/form";
 import { endSession } from "../actions";
 import { requireRole } from "@/lib/auth";
-import { insideAt, minutesAgoIso, timeInClass, windowEnd, type DoorEvent } from "@/lib/dashboard";
+import { dashboardCounts, insideAt, minutesAgoIso, timeInClass, windowEnd, type DoorEvent } from "@/lib/dashboard";
 import { deviceHealth } from "@/lib/status";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -44,7 +44,7 @@ export default async function SessionDashboardPage({ params }: PageProps<"/sessi
   const [{ data: roster }, { data: gate }, { data: occ }, { data: devices }, { data: lastCount }] = await Promise.all([
     supabase
       .from("attendance")
-      .select("student_id, status, method, first_seen_at, profiles!attendance_student_id_fkey(full_name, is_simulated)")
+      .select("student_id, status, method, flags, first_seen_at, profiles!attendance_student_id_fkey(full_name, is_simulated)")
       .eq("session_id", id),
     supabase.from("gate_events").select("event_type, student_id, ts").eq("session_id", id).order("ts").limit(3000),
     supabase.from("occupancy_samples").select("smoothed, stable, ts").eq("session_id", id).order("ts").limit(3000),
@@ -78,10 +78,7 @@ export default async function SessionDashboardPage({ params }: PageProps<"/sessi
   for (const r of rows) if (r.first_seen_at && r.method && r.method !== "gate") fallback.set(r.student_id, new Date(r.first_seen_at).getTime());
   const times = timeInClass(door, start, Math.max(end, start), fallback);
 
-  const present = rows.filter((r) => r.status === "present" || r.status === "late").length;
-  const notArrived = rows.filter((r) => r.status === "pending").length;
-  // Recognised going out and not back in (during class: still present; after finalize: absent, left_no_return).
-  const leftNotBack = rows.filter((r) => r.status !== "pending" && times.get(r.student_id)?.lastOut && !times.get(r.student_id)?.inNow).length;
+  const { present, leftNotBack, notArrived } = dashboardCounts(rows, times, live);
   const samples = (occ ?? []).map((o) => ({ t: new Date(o.ts).getTime(), n: Math.max(0, o.smoothed - session.staff_count), stable: o.stable }));
   const counted = samples.at(-1)?.n ?? null;
 

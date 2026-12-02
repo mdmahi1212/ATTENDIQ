@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insideAt, timeInClass, type DoorEvent } from "@/lib/dashboard";
+import { dashboardCounts, insideAt, timeInClass, type DoorEvent } from "@/lib/dashboard";
 
 const M = 60_000;
 const T0 = Date.UTC(2026, 10, 22, 1, 30);
@@ -34,6 +34,13 @@ describe("timeInClass (door events only)", () => {
     expect(r.minutes).toBe(48);
   });
 
+  it("prepends fallback entry when the earliest door event is an exit", () => {
+    const r = timeInClass([ev("out", "g", 25)], T0, T0 + 60 * M, new Map([["g", T0 + 5 * M]])).get("g")!;
+    expect(r.minutes).toBe(20);
+    expect(r.inNow).toBe(false);
+    expect(r.lastOut).toBe(T0 + 25 * M);
+  });
+
   it("an exit without an entry adds no time", () => {
     expect(timeInClass([ev("out", "f", 20)], T0, T0 + 60 * M).get("f")!.minutes).toBe(0);
   });
@@ -42,6 +49,32 @@ describe("timeInClass (door events only)", () => {
     const t = timeInClass([ev("in", "a", 0), ev("out", "a", 20), ev("in", "b", 5)], T0, T0 + 60 * M);
     expect(insideAt(t, T0 + 10 * M)).toBe(2);
     expect(insideAt(t, T0 + 30 * M)).toBe(1);
+  });
+});
+
+describe("dashboardCounts", () => {
+  it("counts finalized left_no_return and never-arrived absentees accurately", () => {
+    const times = timeInClass([ev("in", "jidan", 1), ev("out", "jidan", 5), ev("in", "jidan", 6)], T0, T0 + 7 * M);
+    const rows = [
+      { student_id: "fahad", status: "present", flags: [], first_seen_at: "2026-12-03T01:51:37Z" },
+      { student_id: "sourav", status: "present", flags: [], first_seen_at: "2026-12-03T01:51:11Z" },
+      { student_id: "tanim", status: "present", flags: ["gate_out", "reentry"], first_seen_at: "2026-12-03T01:51:11Z" },
+      { student_id: "jidan", status: "absent", flags: ["gate_out", "reentry", "left_no_return"], first_seen_at: "2026-12-03T01:51:31Z" },
+      { student_id: "nahid", status: "absent", flags: ["left_no_return"], first_seen_at: "2026-12-03T01:51:38Z" },
+      { student_id: "refat", status: "absent", flags: ["gate_out", "reentry", "left_no_return"], first_seen_at: "2026-12-03T01:51:31Z" },
+      { student_id: "fahim", status: "absent", flags: [], first_seen_at: null },
+      { student_id: "mahi", status: "absent", flags: [], first_seen_at: null },
+    ];
+    expect(dashboardCounts(rows, times, false)).toEqual({ present: 3, leftNotBack: 3, notArrived: 2 });
+  });
+
+  it("counts pending and live exits while the session is still live", () => {
+    const times = timeInClass([ev("in", "a", 0), ev("out", "a", 3)], T0, T0 + 10 * M);
+    const rows = [
+      { student_id: "a", status: "present", flags: ["gate_out"], first_seen_at: "2026-12-03T01:50:00Z" },
+      { student_id: "b", status: "pending", flags: [], first_seen_at: null },
+    ];
+    expect(dashboardCounts(rows, times, true)).toEqual({ present: 1, leftNotBack: 1, notArrived: 1 });
   });
 });
 

@@ -1,6 +1,6 @@
 import "server-only";
 import type { Json } from "@/lib/database.types";
-import { fullClassMinutes, withDemoPolicy, type DemoKind } from "@/lib/demo";
+import { demoPolicy, fullClassMinutes, withDemoPolicy, type DemoKind } from "@/lib/demo";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -30,15 +30,22 @@ export async function startDemoClass(
   if (error) throw new Error(error.message);
   const sessionId = String(id);
   {
-    const { data: s, error: e1 } = await admin.from("class_sessions").select("policy").eq("id", sessionId).single();
+    const [{ data: s, error: e1 }, { data: demoSetting, error: e0 }] = await Promise.all([
+      admin.from("class_sessions").select("policy").eq("id", sessionId).single(),
+      length === "full"
+        ? Promise.resolve({ data: null, error: null })
+        : admin.from("settings").select("value").eq("key", "demo_policy").maybeSingle(),
+    ]);
     if (e1) throw new Error(e1.message);
+    if (e0) throw new Error(e0.message);
+    const demo = demoPolicy(demoSetting?.value);
     // demo_kind: recorded videos / live phones / website button (Admin -> Demo -> Past demo classes).
     const base = s.policy && typeof s.policy === "object" && !Array.isArray(s.policy) ? s.policy : {};
-    const policy = length === "full" ? { ...base, demo_kind: kind } : { ...withDemoPolicy(s.policy), demo_kind: kind };
-    // staff_count 0: no professor walks through a short demo, so every person the room camera counts is a student.
+    const policy = length === "full" ? { ...base, demo_kind: kind } : { ...withDemoPolicy(s.policy, demo), demo_kind: kind };
+    // Short demos use the configured demo staff_count (default 0) so room counts reflect demo participants.
     const { error: e2 } = await admin
       .from("class_sessions")
-      .update(length === "full" ? { policy: policy as Json } : { policy: policy as Json, staff_count: 0 })
+      .update(length === "full" ? { policy: policy as Json } : { policy: policy as Json, staff_count: demo.staff_count })
       .eq("id", sessionId);
     if (e2) throw new Error(e2.message);
   }

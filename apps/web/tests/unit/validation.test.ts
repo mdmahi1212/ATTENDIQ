@@ -3,6 +3,7 @@ import {
   cameraGeometrySchema,
   classTimingSchema,
   courseSchema,
+  demoPolicySchema,
   enrollmentSchema,
   personSchema,
   policySchema,
@@ -100,6 +101,23 @@ describe("zod schemas", () => {
     expect(policySchema.safeParse({ ...normalized, late_until_pct: 5 }).success).toBe(false);
     expect(classTimingSchema.safeParse(normalized).success).toBe(true);
     expect(classTimingSchema.safeParse({ ...normalized, late_until_pct: normalized.present_until_pct }).success).toBe(false);
+    expect(demoPolicySchema.safeParse({
+      ...normalized,
+      staff_count: 0,
+      count_tolerance: 1,
+      verify_threshold: 0.5,
+      gps_max_accuracy_m: 40,
+      qr_slot_seconds: 20,
+    }).success).toBe(true);
+    expect(demoPolicySchema.safeParse({
+      ...normalized,
+      late_until_pct: normalized.present_until_pct,
+      staff_count: 0,
+      count_tolerance: 1,
+      verify_threshold: 0.5,
+      gps_max_accuracy_m: 40,
+      qr_slot_seconds: 20,
+    }).success).toBe(false);
   });
 
   it("camera geometry: normalised points, ROI ≥ 3, line = 2", () => {

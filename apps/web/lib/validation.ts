@@ -145,7 +145,7 @@ export const policySchema = z
   });
 export type Policy = z.infer<typeof policySchema>;
 
-export const classTimingSchema = z.object({
+const classTimingFields = {
   present_until_pct: z.number().min(0).max(100),
   late_until_pct: z.number().min(0).max(100),
   door_marks_until_pct: z.number().min(1).max(100),
@@ -154,10 +154,24 @@ export const classTimingSchema = z.object({
   verify_window_pct: z.number().min(0.1).max(100),
   recheck_before_end_pct: z.number().min(0.1).max(100),
   recheck_window_pct: z.number().min(0.1).max(100),
-}).refine((p) => p.late_until_pct > p.present_until_pct, {
+};
+
+export const classTimingSchema = z.object(classTimingFields).refine((p) => p.late_until_pct > p.present_until_pct, {
   path: ["late_until_pct"], message: "Late window must end after the present window",
 });
 export type ClassTiming = z.infer<typeof classTimingSchema>;
+
+export const demoPolicySchema = z.object({
+  ...classTimingFields,
+  staff_count: z.number().int().min(0).max(10),
+  count_tolerance: z.number().int().min(0).max(10),
+  verify_threshold: z.number().min(0).max(1),
+  gps_max_accuracy_m: z.number().int().min(5).max(200),
+  qr_slot_seconds: z.number().int().min(10).max(120),
+}).refine((p) => p.late_until_pct > p.present_until_pct, {
+  path: ["late_until_pct"], message: "Late window must end after the present window",
+});
+export type DemoPolicy = z.infer<typeof demoPolicySchema>;
 
 /** Older saved policies contain only minute thresholds; display them as percentages of a 90-minute class. */
 export function policyWithTimingPercentages(value: unknown): unknown {

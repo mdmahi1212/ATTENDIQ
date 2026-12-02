@@ -5,7 +5,7 @@ import { assertRole } from "@/lib/auth";
 import { dbMessage } from "@/lib/admin-action";
 import { fromZodError, type ActionState } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
-import { aiReviewSchema, classTimingSchema, policySchema } from "@/lib/validation";
+import { aiReviewSchema, classTimingSchema, demoPolicySchema, policySchema } from "@/lib/validation";
 
 /** Saves the default policy. Running sessions keep the snapshot copied at their start. */
 export async function savePolicy(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -67,6 +67,33 @@ export async function saveClassTiming(_prev: ActionState, form: FormData): Promi
   revalidatePath("/admin/settings/class-timing");
   revalidatePath("/admin/demo");
   return { ok: true, message: "Class timing percentages saved. They apply to sessions started from now on." };
+}
+
+/** Saves separate rules applied when starting short (5/10/15-minute) demo classes. */
+export async function saveDemoPolicy(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await assertRole("admin");
+  } catch {
+    return { ok: false, message: "You are not allowed to do that." };
+  }
+  const raw: Record<string, unknown> = {};
+  for (const [key, value] of form.entries()) {
+    if (typeof value !== "string" || key.startsWith("$") || value === "") continue;
+    raw[key] = Number(value);
+  }
+  const parsed = demoPolicySchema.safeParse(raw);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const supabase = await createClient();
+  const { error } = await supabase.from("settings").upsert({
+    key: "demo_policy",
+    value: parsed.data,
+    updated_at: new Date().toISOString(),
+  });
+  const msg = dbMessage(error);
+  if (msg) return { ok: false, message: msg };
+  revalidatePath("/admin/settings");
+  revalidatePath("/admin/demo");
+  return { ok: true, message: "Demo class rules saved. They apply to short demo classes started from now on." };
 }
 
 /** AI findings are recommendations by default; automatic corrections require an explicit admin setting. */

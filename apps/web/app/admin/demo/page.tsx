@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/app-shell";
 import { Empty, LiveDot, Panel } from "@/components/dash";
 import { RowAction } from "@/components/form";
 import { StateBadge } from "@/components/state-badge";
-import { DEMO_LENGTHS, demoPolicy, describeDemo, fullClassMinutes } from "@/lib/demo";
+import { DEMO_LENGTHS, demoPolicy, describeDemo, formatPercentDuration, fullClassMinutes } from "@/lib/demo";
 import { createClient } from "@/lib/supabase/server";
 import { fmtSeoul, seoulToday } from "@/lib/time";
 import { endSession } from "@/app/sessions/[id]/actions";
@@ -17,7 +17,7 @@ const VIDEO_CMD = "powershell -ExecutionPolicy Bypass -File scripts\\run-video-d
 
 export default async function DemoPage() {
   const supabase = await createClient();
-  const [{ data: sections }, { data: live }] = await Promise.all([
+  const [{ data: sections }, { data: live }, { data: demoSetting }] = await Promise.all([
     supabase
       .from("sections")
       .select("id, section_no, courses(code, title), rooms(code), enrollments(count), timetable_slots(start_time, end_time)")
@@ -30,7 +30,9 @@ export default async function DemoPage() {
       .eq("is_simulation", false)
       .in("state", ["live", "recheck"])
       .order("starts_at", { ascending: false }),
+    supabase.from("settings").select("value").eq("key", "demo_policy").maybeSingle(),
   ]);
+  const demo = demoPolicy(demoSetting?.value);
   const rows = (sections ?? []).sort((a, b) => `${a.courses?.code}${a.section_no}`.localeCompare(`${b.courses?.code}${b.section_no}`));
 
   return (
@@ -84,7 +86,7 @@ export default async function DemoPage() {
                           fields={{ id: s.id, length: String(m) }}
                           label={`${m} min`}
                           variant={m === 10 ? "default" : "outline"}
-                          confirm={`Start a real ${m}-minute demo class now (${describeDemo()})? Enrolled students who are not seen end absent.`}
+                          confirm={`Start a real ${m}-minute demo class now (${describeDemo(demo)})? Enrolled students who are not seen end absent.`}
                         />
                       ))}
                       <RowAction
@@ -105,7 +107,10 @@ export default async function DemoPage() {
         </Panel>
 
         <div className="space-y-4">
-          <Panel title="Demo timing (% of class duration)">
+          <Panel
+            title="Demo timing (% of class duration)"
+            action={<Link href="/admin/settings#demo-rules" className="text-xs font-medium text-primary hover:underline">Edit demo rules</Link>}
+          >
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-muted-foreground">
@@ -114,14 +119,14 @@ export default async function DemoPage() {
                 <tbody className="divide-y tabular-nums">
                   {(
                     [
-                      ["Present until", demoPolicy().present_until_pct, "10 min", "40 sec"],
-                      ["Late until", demoPolicy().late_until_pct, "30 min", "2 min"],
-                      ["Door camera marks until", 17, "15.3 min", "61 sec"],
-                      ["First count check", demoPolicy().first_mismatch_check_pct, "10 min", "40 sec"],
-                      ["Count check interval", demoPolicy().mismatch_interval_pct, "5 min", "20 sec"],
-                      ["Verify window", demoPolicy().verify_window_pct, "5 min", "20 sec*"],
-                      ["Final count check", demoPolicy().recheck_before_end_pct, "last 5 min", "last 20 sec"],
-                      ["Recheck response window", demoPolicy().recheck_window_pct, "4 min", "16 sec*"],
+                      ["Present until", demo.present_until_pct, formatPercentDuration(demo.present_until_pct, 90), formatPercentDuration(demo.present_until_pct, 6)],
+                      ["Late until", demo.late_until_pct, formatPercentDuration(demo.late_until_pct, 90), formatPercentDuration(demo.late_until_pct, 6)],
+                      ["Door camera marks until", demo.door_marks_until_pct, formatPercentDuration(demo.door_marks_until_pct, 90), formatPercentDuration(demo.door_marks_until_pct, 6)],
+                      ["First count check", demo.first_mismatch_check_pct, formatPercentDuration(demo.first_mismatch_check_pct, 90), formatPercentDuration(demo.first_mismatch_check_pct, 6)],
+                      ["Count check interval", demo.mismatch_interval_pct, formatPercentDuration(demo.mismatch_interval_pct, 90), formatPercentDuration(demo.mismatch_interval_pct, 6)],
+                      ["Verify window", demo.verify_window_pct, formatPercentDuration(demo.verify_window_pct, 90), `${formatPercentDuration(demo.verify_window_pct, 6)}*`],
+                      ["Final count check", demo.recheck_before_end_pct, `last ${formatPercentDuration(demo.recheck_before_end_pct, 90)}`, `last ${formatPercentDuration(demo.recheck_before_end_pct, 6)}`],
+                      ["Recheck response window", demo.recheck_window_pct, formatPercentDuration(demo.recheck_window_pct, 90), `${formatPercentDuration(demo.recheck_window_pct, 6)}*`],
                     ] as const
                   ).map(([label, percent, full, short]) => (
                     <tr key={label}><td className="py-1.5 pr-2">{label}</td><td className="px-2">{percent.toFixed(2)}%</td><td className="px-2">{full}</td><td className="px-2">{short}</td></tr>
@@ -129,7 +134,10 @@ export default async function DemoPage() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">A 6-minute video represents the same percentage points in a 6-minute session. Timer actions round to at least one minute so checks and student response windows can run. At the end, anyone who walked out and never came back is absent; anyone never seen is absent.</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Demo overrides: staff count {demo.staff_count}, tolerance {demo.count_tolerance}, verify threshold {demo.verify_threshold}, GPS max {demo.gps_max_accuracy_m} m, QR slot {demo.qr_slot_seconds} s.
+              {" "}Timer actions round to at least one minute so checks and student response windows can run (*). At the end, anyone who walked out and never came back is absent; anyone never seen is absent.
+            </p>
           </Panel>
 
           <Panel title="How to run it">

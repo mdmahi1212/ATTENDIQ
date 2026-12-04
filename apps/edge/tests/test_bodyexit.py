@@ -342,3 +342,16 @@ def test_swapped_body_track_names_the_body_s_other_face_who_really_left() -> Non
     tr.update([body(600)], W, H, 30.0)
     assert [sid for sid, _ in reports] == ["stu-a"]
     assert reports[0][1]["doubted"] == "stu-b"
+
+
+def test_doubted_exit_is_not_moved_to_someone_who_only_glanced_at_that_body() -> None:
+    # Demo 2026-12-04: body votes Fahad 97, Refat 4; Fahad still at his desk -> "someone left", NOT Refat.
+    tr, reports, _ = make()
+    for k in range(10):
+        walk(tr, [500, 500], face_emb=near(B, 0.8, 200 + k), t0=k * 0.3)
+    walk(tr, [500, 500], face_emb=near(A, 0.8, 230), t0=3.1)  # A: 2 sightings of 22
+    walk(tr, list(range(460, 90, -40)), t0=3.7)
+    tr.faces([FaceDet((575, 120, 625, 180), 0.9, near(B, 0.8, 231))], 9.0)  # B still sitting there
+    tr.update([body(600)], W, H, 9.0)
+    tr.update([body(600)], W, H, 40.0)
+    assert [sid for sid, _ in reports] == [None]

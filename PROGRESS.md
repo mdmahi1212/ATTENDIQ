@@ -377,3 +377,8 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
   ends), every student with how/when marked + flags + note, and a plain-language event log (door in/out, returns, room
   sightings, unknown faces, verify requests, professor alerts) from edge_events + notifications (lib/demo-report.ts,
   tested). Browser-checked on session 48cc9978.
+- 2026-12-05 audit of demo e407ba2b (docs/ENGINEERING_AUDIT.md): rule G no longer marks absent from the room count
+  (needs_review instead; migration 20261205000000, NOT applied yet), doubted body exits need >= 25 % of the body's
+  sightings, room count >= students recognised by face in the last 60 s, ROOM_SEEN every 30 s. Found: migrations
+  20261202090000 + 20261202153910 committed but never applied (live AI-review / class-timing features broken).
+  Edge 111 tests.

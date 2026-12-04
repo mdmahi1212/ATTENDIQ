@@ -22,11 +22,11 @@ def face(emb, w: float = 80) -> FaceDet:  # noqa: ANN001
     return FaceDet((100, 100, 100 + w, 180), 0.9, emb)
 
 
-def test_enrolled_student_reported_once_a_minute() -> None:
+def test_enrolled_student_reported_twice_a_minute() -> None:
     w, seen, unknown = make()
     for k in range(40):  # 80 s of frames
         w.update([face(near(A, 0.8, 100 + k))], k * 2.0)
-    assert seen == ["stu-a", "stu-a"] and unknown == []
+    assert seen == ["stu-a", "stu-a", "stu-a"] and unknown == []  # confirmed ~8 s, then every 30 s (SEEN_EVERY_S)
 
 
 def test_a_stranger_sitting_in_triggers_one_alert_and_glimpses_do_not() -> None:
@@ -78,6 +78,14 @@ def test_named_body_keeps_a_confirmed_student_seen_but_never_marks_anyone() -> N
     for k, t in enumerate((0.0, 5.0, 10.0)):
         w.update([face(near(A, 0.8, 60 + k))], t)  # face-confirmed at t=10
     assert seen == ["stu-a"]
-    w.bodies_seen({"stu-a"}, 40.0)  # face hidden, body still there: not yet a minute
-    w.bodies_seen({"stu-a"}, 75.0)  # a minute later: still in the room
+    w.bodies_seen({"stu-a"}, 25.0)  # face hidden, body still there: not yet 30 s
+    w.bodies_seen({"stu-a"}, 45.0)  # 30 s later: still in the room
     assert seen == ["stu-a", "stu-a"]
+
+
+def test_recent_lists_students_whose_face_matched_in_the_last_minute() -> None:
+    w, _, _ = make()
+    w.update([face(near(A, 0.8, 300))], 0.0)
+    w.update([face(near(B, 0.8, 301))], 50.0)
+    assert w.recent(55.0) == {"stu-a", "stu-b"}
+    assert w.recent(70.0) == {"stu-b"}  # A's last match was 70 s ago

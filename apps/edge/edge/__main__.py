@@ -500,7 +500,11 @@ def main(argv: list[str] | None = None) -> int:
                                      body_exit.identity if body_exit else None)
                 if t >= next_count or sample is None:
                     next_count = t + cfg.inside.interval_s
-                    sample = counter.add(len(kept), t)
+                    # Never fewer people than different students whose FACE was recognised in the last minute:
+                    # a student hidden behind another gets no YOLO box but is still a person in the room
+                    # (demo 2026-12-04: count 3 with 5 seated).
+                    faces_here = len(room_watch.recent(time.monotonic())) if room_watch else 0
+                    sample = counter.add(max(len(kept), faces_here), t)
                     inside_stats.update(raw=sample.raw, smoothed=sample.smoothed, stable=sample.stable)
                     reentry.room_count(sample.smoothed, time.monotonic())  # smoothed (median) count
                 if liveview:

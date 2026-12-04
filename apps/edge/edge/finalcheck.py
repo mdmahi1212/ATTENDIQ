@@ -85,8 +85,9 @@ class FinalCheck:
             # High end of the window, not the median: in a seated room a hidden person (behind someone, head down)
             # makes the count too LOW far more often than YOLO11x invents one (5-min demo 2026-11-29: 4 people, the
             # median said 3, and finalize rule G marked a student who was still there absent).
-            "count": int(round(float(np.percentile(counts, 90)))),
-            "count_max": max(counts),
+            # ... and never fewer than the different students recognised by face in the window (hidden bodies).
+            "count": max(int(round(float(np.percentile(counts, 90)))), len(by_face)),
+            "count_max": max(max(counts), len(by_face)),
             "students": sorted(named),
             "unknown_faces": min(self._unknown, 99),
             "window_s": round(t - (self._start if self._start is not None else t), 1),

@@ -17,7 +17,7 @@ from edge.decision import Thresholds
 from edge.gallery import Gallery
 from edge.gate import FaceDet
 
-SEEN_EVERY_S = 60.0
+SEEN_EVERY_S = 30.0  # was 60: finalize judges 'still here' from the last ROOM_SEEN; report presence twice a minute
 UNKNOWN_EVERY_S = 120.0
 UNKNOWN_FRAMES = 5  # frames with an unknown clear face ...
 UNKNOWN_WINDOW_S = 10.0  # ... within this many seconds
@@ -46,6 +46,10 @@ class RoomWatcher:
         self.conflicts = 0
         self._unknown_frames.clear()
         self._last_unknown = -1e9
+
+    def recent(self, t: float, window_s: float = 60.0) -> set[str]:
+        """Different students whose face matched in the room in the last window_s (each one is a real person here)."""
+        return {sid for sid, q in self._hits.items() if q and t - q[-1] <= window_s}
 
     def bodies_seen(self, students: set[str], t: float) -> None:
         """Named bodies in view (face seen earlier in this body, BoT-SORT keeps the id): a student whose face is hidden

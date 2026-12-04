@@ -44,6 +44,7 @@ MIN_VOTES = 2  # frames in which the same student's face was inside the body bef
 # another body in view carries the same name, in that time, the body tracker had swapped two people (seen in a demo:
 # the student who stayed was reported as the one who walked out). The exit is then reported without a name.
 CONFIRM_S = 20.0
+OTHER_SHARE = 0.25  # another face on a doubted body must be >= 25 % of its sightings to take the exit
 
 
 @dataclass
@@ -140,8 +141,12 @@ class BodyExitTracker:
 
     def _other_leaver(self, who: _Who, doubted: str, t_out: float) -> str | None:
         """The student this body really belonged to, if it is clear; else None (reported as 'someone left')."""
+        total = sum(who.votes.values()) or 1
+        # A real share of this body's face sightings, not a passing glance: demo 2026-12-04 named Refat as the leaver
+        # on 4 of 101 sightings (97 were Fahad's); Refat had only walked past that body.
         gone = [(n, s) for s, n in who.votes.items()
-                if s != doubted and n >= MIN_VOTES and self._last_face.get(s, (-1e9, -1))[0] <= t_out + FACE_FRESH_S]
+                if s != doubted and n >= MIN_VOTES and n >= OTHER_SHARE * total
+                and self._last_face.get(s, (-1e9, -1))[0] <= t_out + FACE_FRESH_S]
         if not gone:
             return None
         gone.sort(reverse=True)

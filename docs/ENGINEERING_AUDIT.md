@@ -21,7 +21,17 @@ door: ≥ 2 agreeing crops). So "labelled on screen" does not by itself mean an 
 | E1 | `edge/bodyexit.py` `_other_leaver` | exit at 00:23:21 named Refat; the body had 97 Fahad sightings and 4 Refat | a doubted exit moved to any other face with ≥ 2 sightings | needs ≥ 25 % of the body's sightings (`OTHER_SHARE`); else "someone left" (test added) |
 | E2 | `__main__` occupancy, `finalcheck.py` | final count 3 with 5 seated | YOLO misses people hidden behind others | count is never below the number of different students recognised by face in the last 60 s (`RoomWatcher.recent`) |
 | E3 | `edge/roomwatch.py` | present students' last `ROOM_SEEN` was up to 60 s old | presence reported once a minute | every 30 s (`SEEN_EVERY_S`) |
+| R3 | `apply_edge_events` room arrival (SQL) | Fahad **late** (run 52a4912f): face missed at the door at 05:29:46, arrival set to 05:29:57.95 | arrival = latest door `GATE_PERSON_IN` without a student, but every walk-in gets a nameless `GATE_PERSON_IN` before it is named: that one was Nahid's | only walk-ins whose track was not recognised within 30 s (`20261205020000`), applied |
+| R4 | rule G window | Refat flagged for review: face last seen 85 s before the end (head down) | "unseen" threshold max(90 s, 4 %) too short for a seated student | max(150 s, 10 %) (`20261205030000`), applied |
+| E4 | `edge/demo.py` | on-time walk-ins (Nahid at 39 s of video) marked late | the class started ~11 s before the video (models still loading) | the demo creates the class when the edge is ready (`edge.__main__.ON_READY`) |
+| R5 | rule G | Nahid walked out at 05:42:22 on a body carrying Fahad's name (Fahad stayed): exit unnamed, Nahid only flagged | no way to tie an observed-but-unnamed exit to the one student who vanished then | a flagged student becomes absent (`left_no_return`) when an unnamed exit happened within 120 s after their last room sighting; one exit per student (`20261205040000`), applied |
+| A1 | `claim_ai_review_job` (SQL) | edge AI review always HTTP 500 | table alias `j` clashed with the record variable `j` | alias renamed (`20261205050000`), applied; AI review set to `recommend`, live checks off (no LLM on the GPU during class), qwen3.5:9b after class |
 | D1 | database | Admin → AI review, class-timing (%) settings and edge AI routes fail on the live site | migrations `20261202090000_ai_attendance_review`, `20261202153910_percentage_class_timing` are committed but **never applied** (`schema_migrations` ends at 20261129111847) | apply both, then R1 (in file order). Applied 2026-12-05 (versions match the files). Fixed first: its new evidence-source check dropped `room_event` (108 existing rows; every room-camera mark would have failed). |
+
+## Verified end to end (recorded demo, 2026-12-05, session 90c1ab40)
+Ground truth from the room video (frame sheet every 20 s): present at the end = Fahad, Refat, Sourav, Tanim; left =
+Nahid (~114 s), jidan (~270 s; seen at the door again, never back in the room). Result after the fixes (finalize
+re-run in a rolled-back transaction with R5): all 8 students correct (Fahim, Mahi not in the video: absent).
 
 ## Checked, not a bug
 - Event transport: the run ended with `unsent 0` (outbox empty); every event in the log is in `edge_events`.

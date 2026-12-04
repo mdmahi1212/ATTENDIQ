@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import subprocess
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -96,6 +97,7 @@ def _request_model(base_url: str, model: str, events: list[dict[str, Any]], atte
         ],
         "stream": False,
         "think": False,  # qwen3.5 is a thinking model: hidden reasoning is slow and not needed for a JSON audit
+        "keep_alive": 0,  # unload right after: a 9B model left in memory starved the cameras (2026-12-05)
         "format": OUTPUT_SCHEMA,
         "options": {"temperature": 0, "seed": 17, "num_predict": 4096},
     }
@@ -166,9 +168,14 @@ def _event_student(event: dict[str, Any]) -> str | None:
     return None
 
 
-def run_worker(api: EdgeApi, stop: Any, base_url: str = "http://127.0.0.1:11434") -> None:
-    """Claim and process review jobs on a background thread, leaving camera loops independent."""
+def run_worker(api: EdgeApi, stop: Any, base_url: str = "http://127.0.0.1:11434",
+               busy: Callable[[], bool] | None = None) -> None:
+    """Claim and process review jobs on a background thread, leaving camera loops independent.
+    busy(): True while this laptop is running a class - no review then (the LLM would compete with the cameras)."""
     while not stop.is_set():
+        if busy is not None and busy():
+            stop.wait(15)
+            continue
         job_id = ""
         try:
             job = api.claim_ai_review_job()

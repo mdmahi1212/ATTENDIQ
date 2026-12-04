@@ -92,6 +92,14 @@ class Camera:
         self._reopen.set()
         return True
 
+    @staticmethod
+    def _safe(grab: Callable[[], bool]) -> bool:
+        """cap.grab() that treats a decoder error (e.g. out of memory) as 'no frame' instead of killing the thread."""
+        try:
+            return bool(grab())
+        except Exception:  # noqa: BLE001
+            return False
+
     def latest(self) -> tuple[int, np.ndarray | None, float]:
         """(sequence number, frame, monotonic time it was read). Same seq = no new frame."""
         with self._lock:
@@ -129,6 +137,7 @@ class Camera:
             fps_src = cap.get(5) if file_mode else 0  # CAP_PROP_FPS
             frame_dt = 1.0 / fps_src if fps_src and fps_src > 0 else 0.0
             n, t_fps = 0, time.monotonic()
+            read_errors = 0
             t_start, pos = self._clock(), 0  # files: frame `pos` is due at t_start + pos * frame_dt (wall clock)
             while not self._stop.is_set() and not self._reopen.is_set():
                 if frame_dt:
@@ -136,10 +145,20 @@ class Camera:
                     # skip frames instead of drifting (a minute behind after 5 min of 59 fps video, seen in a demo).
                     due = int((self._clock() - t_start) / frame_dt)
                     skipped = 0
-                    while pos < due and skipped < 120 and cap.grab():
+                    while pos < due and skipped < 120 and self._safe(cap.grab):
                         pos += 1
                         skipped += 1
-                ok, frame = cap.read()
+                try:
+                    ok, frame = cap.read()
+                except Exception as exc:  # noqa: BLE001 - e.g. cv2.error out of memory: skip the frame, keep the camera
+                    read_errors += 1
+                    log.warning("camera %s: frame read failed (%s), %d in a row", self.name, exc, read_errors)
+                    if read_errors > 20:
+                        break  # reopen the stream
+                    pos += 1
+                    self._sleep(0.05)
+                    continue
+                read_errors = 0
                 pos += 1
                 if not ok or frame is None:
                     break

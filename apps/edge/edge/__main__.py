@@ -628,7 +628,8 @@ def main(argv: list[str] | None = None) -> int:
             stop.wait(0.5)
 
     threading.Thread(target=background, daemon=True, name="background").start()
-    threading.Thread(target=run_ai_review_worker, args=(api, stop, env.ollama_base_url), daemon=True, name="ai-review").start()
+    threading.Thread(target=run_ai_review_worker, args=(api, stop, env.ollama_base_url, lambda: gate.session_id is not None),
+                     daemon=True, name="ai-review").start()
 
     # ------------------------------------------------------------ inside camera (occupancy)
     inside_cam: Camera | None = None

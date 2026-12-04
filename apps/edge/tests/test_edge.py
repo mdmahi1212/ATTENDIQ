@@ -186,6 +186,40 @@ class FakeCap:
         return 0.0
 
 
+class FlakyCap(FakeCap):
+    """read() raises once (OpenCV out of memory, seen in a demo) before delivering frames."""
+
+    def __init__(self, frames: int) -> None:
+        super().__init__(frames)
+        self.raised = False
+
+    def read(self):  # noqa: ANN201
+        if not self.raised:
+            self.raised = True
+            raise RuntimeError("Insufficient memory")
+        return super().read()
+
+
+def test_a_frame_read_error_does_not_kill_the_camera() -> None:
+    import threading
+
+    caps = [FlakyCap(3)]
+    done = threading.Event()
+
+    def opener(_s: str) -> FakeCap:
+        if not caps:
+            done.set()
+            return FakeCap(0, opened=False)
+        return caps.pop(0)
+
+    cam = Camera("gate", "http://phone/video", None, opener=opener, sleep=lambda s: done.wait(0.001))
+    cam.start()
+    done.wait(2)
+    cam.stop()
+    seq, frame, _ = cam.latest()
+    assert seq == 3 and frame is not None  # the 3 frames after the error still arrived
+
+
 def test_backoff_doubles_and_caps() -> None:
     b = Backoff(1, 8)
     assert [b.next() for _ in range(5)] == [1, 2, 4, 8, 8]

@@ -62,7 +62,28 @@ def live_gpu_available(model: str) -> bool:
         return False
 
 
+# Only what an attendance review needs: door entries/exits, room sightings, verification results. Heartbeats, people
+# counts and once-a-minute body presence pings made the prompt so long that qwen3.5:9b timed out (2026-12-05).
+REVIEW_EVENTS = ("GATE_ENTRY_RECOGNISED", "GATE_ENTRY_UNKNOWN", "GATE_PERSON_OUT", "ROOM_SEEN", "ROOM_UNKNOWN_FACE")
+KEEP_PAYLOAD = ("student_id", "score", "margin", "via", "doubted", "result", "face_score", "liveness_ok", "qr_ok")
+
+
+def compact_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out = []
+    for e in events:
+        kind = str(e.get("type", ""))
+        payload = e.get("payload") or {}
+        if not (kind in REVIEW_EVENTS or kind.startswith("VERIFY_ATTEMPT_")):
+            continue
+        if kind == "ROOM_SEEN" and isinstance(payload, dict) and payload.get("via") == "body":
+            continue
+        keep = {k: payload[k] for k in KEEP_PAYLOAD if isinstance(payload, dict) and k in payload}
+        out.append({"event_id": e.get("event_id"), "type": kind, "at": e.get("at"), **keep})
+    return out
+
+
 def _request_model(base_url: str, model: str, events: list[dict[str, Any]], attendance: list[dict[str, Any]]) -> dict[str, Any]:
+    events = compact_events(events)
     body = {
         "model": model,
         "messages": [
@@ -74,10 +95,11 @@ def _request_model(base_url: str, model: str, events: list[dict[str, Any]], atte
             {"role": "user", "content": json.dumps({"attendance": attendance, "events": events}, separators=(",", ":"))},
         ],
         "stream": False,
+        "think": False,  # qwen3.5 is a thinking model: hidden reasoning is slow and not needed for a JSON audit
         "format": OUTPUT_SCHEMA,
         "options": {"temperature": 0, "seed": 17, "num_predict": 4096},
     }
-    with httpx.Client(timeout=300) as client:
+    with httpx.Client(timeout=600) as client:
         response = client.post(base_url.rstrip("/") + "/api/chat", json=body)
         response.raise_for_status()
     raw = response.json()["message"]["content"]

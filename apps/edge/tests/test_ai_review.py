@@ -55,3 +55,19 @@ def test_rejects_invalid_status_and_missing_evidence() -> None:
          "reason": "No supporting event.", "evidence_event_ids": []},
     ]}
     assert validate_findings(_job(), raw) == []  # type: ignore[arg-type]
+
+
+def test_compact_events_keeps_only_review_evidence() -> None:
+    from edge.ai_review import compact_events
+
+    events = [
+        {"event_id": "a", "type": "EDGE_HEARTBEAT", "at": "t", "payload": {"cpu": 1}},
+        {"event_id": "b", "type": "OCCUPANCY_UPDATED", "at": "t", "payload": {"raw": 3}},
+        {"event_id": "c", "type": "ROOM_SEEN", "at": "t", "payload": {"student_id": "s", "via": "body"}},
+        {"event_id": "d", "type": "ROOM_SEEN", "at": "t", "payload": {"student_id": "s"}},
+        {"event_id": "e", "type": "GATE_PERSON_OUT", "at": "t", "payload": {"face_votes": {"x": 9}, "doubted": "x"}},
+        {"event_id": "f", "type": "VERIFY_ATTEMPT_PASS", "at": "t", "payload": {"result": "pass", "gps_ok": True}},
+    ]
+    out = compact_events(events)
+    assert [e["event_id"] for e in out] == ["d", "e", "f"]
+    assert out[1] == {"event_id": "e", "type": "GATE_PERSON_OUT", "at": "t", "doubted": "x"}

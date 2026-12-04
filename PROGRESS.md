@@ -382,3 +382,8 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
   sightings, room count >= students recognised by face in the last 60 s, ROOM_SEEN every 30 s. Found: migrations
   20261202090000 + 20261202153910 committed but never applied - now applied (room_event kept in the evidence source check).
   Edge 111 tests.
+- 2026-12-05 rules engine verified end to end on the recorded demo: final live run e51105ab = 8/8 correct
+  (docs/ATTENDANCE_EVALUATION.md). New since the audit: room arrival from unidentified walk-ins only (R3), rule G
+  unseen window 150 s/10 % (R4), unnamed or wrongly-named observed exit + student never seen again -> left (R5, R6),
+  demo class starts when the edge is ready (E4), camera survives frame read errors + LLM unloaded / not during class
+  (E5), AI review claim fixed (A1) and set to recommend with qwen3.5:9b (its proposals were wrong in tests).

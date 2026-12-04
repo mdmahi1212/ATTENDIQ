@@ -25,8 +25,9 @@ Only measured numbers are listed; nothing here is a target.
 | 90c1ab40 re-finalized (rolled back) | + R5 | **8** | — |
 | e5caaed2 (live, R5 live) | + R5, E5 | 7 | jidan present+review (exit on a body named Fahad) |
 | e5caaed2 + 90c1ab40 re-finalized | + R6 | **8 / 8 each** | - |
+| **e51105ab (live, every fix, nothing re-run)** | final | **8 / 8** | - |
 
-Root causes and fixes: `docs/ENGINEERING_AUDIT.md` (R1-R5, E1-E4, A1, D1).
+Root causes and fixes: `docs/ENGINEERING_AUDIT.md` (R1-R6, E1-E5, A1, D1).
 
 ## Event-level observations (run 90c1ab40)
 - Door: 6 of 10 walk-ins named; the 4 others were unrecognised faces (cap / turned head, best score < 2 votes) or a

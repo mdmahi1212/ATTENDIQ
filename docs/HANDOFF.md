@@ -24,6 +24,7 @@ Keep this short. Update it after every step. Details live in PROGRESS.md / CLAUD
    person boxes + count), live only, never stored.
 
 ## Next step
+- 2026-12-05: rules engine fixed + verified 8/8 on the recorded demo (docs/ENGINEERING_AUDIT.md, docs/ATTENDANCE_EVALUATION.md). AI review = recommend, qwen3.5:9b, after class only.
 - 2026-11-29: accuracy + glintr100 + detection/leaving upgrades committed (see PROGRESS end). 5-min video demo: all 8 correct. Only Mahi + Fahim lack glintr100 (not in footage). NEXT: run the 5-min video demo and check names; calibrate threshold on footage.
 (update as you go)
 - DONE (uncommitted): lib/dashboard.ts (+7 unit tests, 121 pass), app/sessions/[id]/dashboard/page.tsx, link

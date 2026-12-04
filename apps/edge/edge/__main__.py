@@ -19,6 +19,7 @@ import ssl
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -53,6 +54,10 @@ def single_instance_lock() -> socket.socket | None:
     except OSError:
         s.close()
         return None
+
+
+# Called once when a --demo edge is ready and waiting for its class (edge.demo starts the class from here).
+ON_READY: Callable[[], None] | None = None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -646,6 +651,10 @@ def main(argv: list[str] | None = None) -> int:
     demo_started = False
     if args.demo:
         log.info("demo: waiting for a live class in room %s (start it on the website)", room)
+        if ON_READY is not None:
+            # The one-click demo starts the class only now, with every model loaded: the recording then plays within
+            # ~2 s of the class start (it used to start ~11 s later, which made on-time walk-ins late).
+            ON_READY()
     try:
         while not stop.is_set():
             if args.demo and not demo_started and gate.session_id is not None:

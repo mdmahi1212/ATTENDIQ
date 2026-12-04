@@ -145,6 +145,10 @@ def choose(pairs: list[Pair]) -> Pair:
             return pairs[int(a) - 1]
 
 
+class DemoStartError(RuntimeError):
+    """The website refused to start the demo class."""
+
+
 def fail(msg: str) -> int:
     print(f"\n{msg}")
     return 2
@@ -206,23 +210,29 @@ def main(argv: list[str] | None = None) -> int:
         env = Env()  # type: ignore[call-arg]
         cfg = load_yaml(env.edge_config_path)
         api = EdgeApi(env.api_base_url, env.edge_device_key)
+        def start_class() -> None:
+            """Runs inside the edge once every model is loaded (edge.__main__.ON_READY)."""
+            try:
+                started = api.demo_class(a.section, minutes)
+            except EdgeApiError as e:
+                if e.status == 409:
+                    raise DemoStartError("A class is already running in this room. End it on the website (or wait), "
+                                         "then start again.") from e
+                raise DemoStartError(f"Could not start the class on the website: {e}") from e
+            session_id = started["session_id"]
+            print(f"Class started on the website: {minutes} min, session {session_id[:8]}")
+            if not a.no_browser:
+                urls = [f"http://{cfg.liveview.host}:{cfg.liveview.port}",
+                        f"{env.api_base_url.rstrip('/')}/sessions/{session_id}/dashboard"]
+                threading.Thread(target=lambda: (time.sleep(4), [webbrowser.open(u) for u in urls]), daemon=True).start()
+
+        import edge.__main__ as edge_entry
+
+        edge_entry.ON_READY = start_class
         try:
-            started = api.demo_class(a.section, minutes)
-        except EdgeApiError as e:
-            if e.status == 409:
-                return fail("A class is already running in this room. End it on the website (or wait), then start again.")
-            return fail(f"Could not start the class on the website: {e}")
-        session_id = started["session_id"]
-        print(f"Class started on the website: {minutes} min, session {session_id[:8]}")
-
-        if not a.no_browser:
-            urls = [f"http://{cfg.liveview.host}:{cfg.liveview.port}",
-                    f"{env.api_base_url.rstrip('/')}/sessions/{session_id}/dashboard"]
-            threading.Thread(target=lambda: (time.sleep(6), [webbrowser.open(u) for u in urls]), daemon=True).start()
-
-        from edge.__main__ import main as edge_main
-
-        return edge_main(["--direct", "--demo", "--video", str(pair.door), "--room-video", str(pair.room)])
+            return edge_entry.main(["--direct", "--demo", "--video", str(pair.door), "--room-video", str(pair.room)])
+        except DemoStartError as e:
+            return fail(str(e))
     finally:
         print(f"\nLog saved: {log_path}")
         sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__

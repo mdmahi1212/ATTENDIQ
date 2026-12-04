@@ -39,7 +39,7 @@ grant all on public.ai_review_jobs, public.ai_review_findings to service_role;
 
 alter table public.attendance_evidence drop constraint attendance_evidence_source_check;
 alter table public.attendance_evidence add constraint attendance_evidence_source_check
-  check (source in ('gate_event','verification_attempt','manual','appeal','engine','ai_review'));
+  check (source in ('gate_event','verification_attempt','manual','appeal','engine','room_event','ai_review'));
 
 create or replace function public.enqueue_ai_review(p_session uuid, p_stage text)
 returns void language plpgsql security definer set search_path = '' as $$

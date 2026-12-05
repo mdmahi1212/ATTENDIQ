@@ -48,3 +48,15 @@ re-run in a rolled-back transaction with R5): all 8 students correct (Fahim, Mah
 ## Not done (from the audit brief)
 Full state-machine rewrite, YOLO26 / OSNet benchmarks, replay framework, new evaluation set: larger work; the fixes
 above remove the confirmed wrong-absence paths first (Priority 0).
+
+## Round 2 (2026-12-05, after user review of run e51105ab)
+- **R7** Wrong "went out" marker / "Fahad left" line: a named exit is treated as someone else's when that student's face is
+  recognised in the room from 5 s before to 15 s after it (real returns took 48-54 s). `exit_name_wrong()`, finalize
+  drops the marker; the report says "the body was labelled X, but X was still in the room". Migration 20261205070000.
+- **E6** Edge: an exit is not given to a student whose face the room camera's matcher saw during the 20 s wait
+  (`BodyExitTracker.room_face_last`).
+- **E7** Final count 3 with 4 present (one head down, no YOLO box): final check and live counter count students
+  face-matched in the last 2 min who have not left.
+- **R8** Rule G: when the final check NAMED every person it counted and an unseen student is not among them -> absent
+  (left_no_return). Migration 20261205080000 (`record_final_check` stores `seen_ids`).
+- **E8** Door: min face 40 px, detection score 0.5; a single crop >= 0.55 with a 0.25 lead is accepted (stranger max 0.37).

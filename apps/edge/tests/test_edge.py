@@ -78,9 +78,15 @@ def test_accepts_with_enough_agreeing_votes() -> None:
     assert d.student_id == "stu-a" and d.votes == 3 and d.score >= 0.69
 
 
-def test_one_good_crop_is_not_enough() -> None:
-    d = decide([near(A, 0.7, 10), unit(30)], gallery(), TH)
+def test_one_borderline_crop_is_not_enough() -> None:
+    d = decide([near(A, 0.48, 10), unit(30)], gallery(), TH)
     assert d.student_id is None and d.votes == 1
+
+
+def test_one_very_strong_crop_is_enough() -> None:
+    # far above the worst stranger (0.37) with a clear lead: a fast walker's single sharp frame (demo 2026-12-05)
+    d = decide([near(A, 0.7, 10), unit(30)], gallery(), TH)
+    assert d.student_id == "stu-a" and d.votes == 1
 
 
 def test_below_threshold_is_unknown() -> None:

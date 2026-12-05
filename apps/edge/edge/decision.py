@@ -30,6 +30,10 @@ class Decision:
         return self.student_id is not None
 
 
+STRONG_SINGLE = 0.55
+STRONG_MARGIN = 0.25
+
+
 def decide(embeddings: list[np.ndarray], gallery: Gallery, th: Thresholds,
            weights: list[float] | None = None) -> Decision:
     """Accept student X only if >= min_votes crops name X with score >= accept and margin >= margin, X wins the
@@ -55,6 +59,10 @@ def decide(embeddings: list[np.ndarray], gallery: Gallery, th: Thresholds,
     num = sum(wi * (m.score if m.student_id == sid else 0.0) for m, wi in zip(matches, w, strict=True))
     agg = num / sum(w)
     contested = len(ranked) > 1 and ranked[1][1] >= 0.8 * ranked[0][1]
+    # One crop far above any stranger is enough on its own (fast walkers give the door one sharp frame; demo
+    # 2026-12-05: 0.61 with a 0.49 lead was refused for "1 vote"). Worst stranger measured: 0.37 (docs/face-eval.md).
+    if n == 1 and len(ranked) == 1 and top.score >= STRONG_SINGLE and top.margin >= STRONG_MARGIN:
+        return Decision(sid, round(top.score, 4), round(top.margin, 4), n, len(embeddings))
     if n < th.min_votes or contested or agg < th.accept * 0.9:
         return Decision(None, round(top.score, 4), round(top.margin, 4), n, len(embeddings))
     return Decision(sid, round(top.score, 4), round(top.margin, 4), n, len(embeddings))

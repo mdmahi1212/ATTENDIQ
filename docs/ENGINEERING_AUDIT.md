@@ -59,4 +59,4 @@ above remove the confirmed wrong-absence paths first (Priority 0).
   face-matched in the last 2 min who have not left.
 - **R8** Rule G: when the final check NAMED every person it counted and an unseen student is not among them -> absent
   (left_no_return). Migration 20261205080000 (`record_final_check` stores `seen_ids`).
-- **E8** Door: min face 40 px, detection score 0.5; a single crop >= 0.55 with a 0.25 lead is accepted (stranger max 0.37).
+- **E8** Door: min face 40 px, detection score 0.5; a single crop >= 0.50 with a 0.25 lead is accepted (stranger max 0.37).

@@ -28,6 +28,7 @@ Only measured numbers are listed; nothing here is a target.
 | e51105ab (live) | R1-R6 | 8 / 8 statuses | but Fahad showed "went out" (jidan's exit on his body), final count 3 of 4 |
 | 13a062cc (live) | + R7, E6, E7 | 7 | jidan present+review (room camera never saw his exit) |
 | 13a062cc re-finalized | + R8 | **8 / 8** | - (Fahad no marker, final count 4 named 4) |
+| **faa53364 (live, every fix, nothing re-run)** | final | **8 / 8** | - (Fahad no marker; all 3 exits on his body doubted; final count 4) |
 
 Root causes and fixes: `docs/ENGINEERING_AUDIT.md` (R1-R6, E1-E5, A1, D1).
 

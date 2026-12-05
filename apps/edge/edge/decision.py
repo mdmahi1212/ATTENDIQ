@@ -30,7 +30,7 @@ class Decision:
         return self.student_id is not None
 
 
-STRONG_SINGLE = 0.55
+STRONG_SINGLE = 0.50
 STRONG_MARGIN = 0.25
 
 

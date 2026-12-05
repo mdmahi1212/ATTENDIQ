@@ -35,4 +35,18 @@ describe("demo class event log", () => {
       "Tanim recognised in the room",
     ]);
   });
+
+  it("an exit whose name is proven wrong (that face is seen in the room right after) is shown as someone else", () => {
+    const log = eventLog(
+      [
+        ev("GATE_PERSON_OUT", "2026-12-05T06:33:28Z", { student_id: "a", via: "body" }),
+        ev("ROOM_SEEN", "2026-12-05T06:33:28Z", { student_id: "a" }),
+      ],
+      name,
+    );
+    expect(log.map((l) => l.text)).toEqual([
+      "Someone left the room (the body was labelled Tanim, but Tanim was still in the room)",
+      "Tanim recognised in the room",
+    ]);
+  });
 });

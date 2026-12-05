@@ -75,6 +75,10 @@ class BodyExitTracker:
         self._named: dict[str, set[int]] = {}  # student -> body ids in view carrying that name (last update)
         self._pending: list[tuple[float, int, _Who, str]] = []  # named exits waiting for CONFIRM_S: (t_out, ...)
         self.confirm_s = CONFIRM_S
+        # Optional second opinion: last time the room camera's face matcher saw a student (RoomWatcher.last_face).
+        # Demo 2026-12-05: jidan walked out on a body labelled Fahad; Fahad's face was matched in the room within the
+        # confirmation wait, but not on this tracker's own feed, and the exit was reported as Fahad's.
+        self.room_face_last: Callable[[str], float] | None = None
 
     def reset(self) -> None:
         with self._lock:
@@ -126,7 +130,9 @@ class BodyExitTracker:
         keep: list[tuple[float, int, _Who, str]] = []
         for t_out, track_id, who, sid in self._pending:
             ft, on = self._last_face.get(sid, (-1e9, -1))
-            if self._named.get(sid, set()) - {track_id} or (ft > t_out + FACE_FRESH_S and on != track_id):
+            rt = self.room_face_last(sid) if self.room_face_last is not None else -1e9
+            if (self._named.get(sid, set()) - {track_id} or (ft > t_out + FACE_FRESH_S and on != track_id)
+                    or rt > t_out + FACE_FRESH_S):
                 self.stats["out_doubted"] = self.stats.get("out_doubted", 0) + 1
                 # Someone left, but not this student (still here). Name the body's OTHER face instead when one
                 # student it showed >= MIN_VOTES times has not been seen since the exit (demo 2026-11-29: Nahid

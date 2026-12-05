@@ -355,3 +355,15 @@ def test_doubted_exit_is_not_moved_to_someone_who_only_glanced_at_that_body() ->
     tr.update([body(600)], W, H, 9.0)
     tr.update([body(600)], W, H, 40.0)
     assert [sid for sid, _ in reports] == [None]
+
+
+def test_exit_name_doubted_when_only_the_room_camera_matcher_saw_that_face() -> None:
+    # Demo 2026-12-05: jidan left on a body labelled Fahad (B); Fahad's face was matched by the room watcher during the
+    # confirmation wait, not on this tracker's own face feed -> not B's exit.
+    tr, reports, _ = make()
+    tr.room_face_last = lambda sid: 6.0 if sid == "stu-b" else -1e9
+    walk(tr, [500, 500, 500], face_emb=near(B, 0.8, 301))
+    walk(tr, list(range(460, 90, -40)), t0=0.6)
+    tr.update([], W, H, 30.0)
+    assert [sid for sid, _ in reports] == [None]
+    assert reports[0][1]["doubted"] == "stu-b"

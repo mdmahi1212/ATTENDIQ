@@ -35,6 +35,7 @@ class RoomWatcher:
         self.min_face_px = min_face_px
         self._seen_body = seen_body or seen
         self._last_seen: dict[str, float] = {}
+        self.last_face: dict[str, float] = {}  # student -> last time their face matched in the room (any frame)
         self._hits: dict[str, deque[float]] = {}
         self.conflicts = 0
         self._unknown_frames: deque[float] = deque()
@@ -42,6 +43,7 @@ class RoomWatcher:
 
     def reset(self) -> None:
         self._last_seen.clear()
+        self.last_face.clear()
         self._hits.clear()
         self.conflicts = 0
         self._unknown_frames.clear()
@@ -83,6 +85,8 @@ class RoomWatcher:
             elif m.score < UNKNOWN_BELOW:
                 unknown_best = m.score if unknown_best is None else max(unknown_best, m.score)
         for sid, n in named.items():
+            if n == 1:
+                self.last_face[sid] = t
             if n > 1:  # two people look like the same student: trust neither in this frame
                 self.conflicts += 1
                 continue

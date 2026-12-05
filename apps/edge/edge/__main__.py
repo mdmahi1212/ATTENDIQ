@@ -187,6 +187,9 @@ def main(argv: list[str] | None = None) -> int:
                                  lambda score: _room_event(EventType.ROOM_UNKNOWN_FACE, {"best_score": score}),
                                  cfg.exit.min_face_px,
                                  lambda sid: _room_event(EventType.ROOM_SEEN, {"student_id": sid, "via": "body"}))
+        if body_exit is not None:
+            _rw = room_watch
+            body_exit.room_face_last = lambda sid: _rw.last_face.get(sid, -1e9)
 
     # Final room check (professor ends the class): ~30 s of bodies + faces, reported to the website.
     from edge.finalcheck import FinalCheck
@@ -208,6 +211,9 @@ def main(argv: list[str] | None = None) -> int:
             log.warning("final room check not sent: %s", e)
 
     final = FinalCheck(gallery, gate.cfg.thresholds, _send_final)
+    if room_watch is not None:
+        _rw2 = room_watch
+        final.recent = lambda t: _rw2.recent(t, 120.0) - gate.memory.left
     final_seen: dict[str, str] = {}  # session -> last request handled
 
     from edge.geometry_sync import SnapshotSender
@@ -505,10 +511,10 @@ def main(argv: list[str] | None = None) -> int:
                                      body_exit.identity if body_exit else None)
                 if t >= next_count or sample is None:
                     next_count = t + cfg.inside.interval_s
-                    # Never fewer people than different students whose FACE was recognised in the last minute:
+                    # Never fewer people than different students whose FACE was recognised in the last 2 minutes (and not left):
                     # a student hidden behind another gets no YOLO box but is still a person in the room
                     # (demo 2026-12-04: count 3 with 5 seated).
-                    faces_here = len(room_watch.recent(time.monotonic())) if room_watch else 0
+                    faces_here = len(room_watch.recent(time.monotonic(), 120.0) - gate.memory.left) if room_watch else 0
                     sample = counter.add(max(len(kept), faces_here), t)
                     inside_stats.update(raw=sample.raw, smoothed=sample.smoothed, stable=sample.stable)
                     reentry.room_count(sample.smoothed, time.monotonic())  # smoothed (median) count

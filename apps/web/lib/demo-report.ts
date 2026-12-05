@@ -44,18 +44,42 @@ export function describeEvent(e: RawEvent, name: (id: string) => string): LogLin
 export function eventLog(events: RawEvent[], name: (id: string) => string, alerts: LogLine[] = []): LogLine[] {
   const seenInRoom = new Set<string>();
   const lines: LogLine[] = [];
-  for (const e of [...events].sort((a, b) => a.observed_at.localeCompare(b.observed_at))) {
-    const line = describeEvent(e, name);
+  const sorted = [...events].sort((a, b) => a.observed_at.localeCompare(b.observed_at));
+  for (const e of sorted) {
+    const wrong = wrongExitName(e, sorted);
+    const line = wrong
+      ? { at: e.observed_at, kind: "out" as const, text: `Someone left the room (the body was labelled ${name(wrong)}, but ${name(wrong)} was still in the room)` }
+      : describeEvent(e, name);
     if (!line) continue;
     const sid = typeof e.payload?.student_id === "string" ? (e.payload.student_id as string) : null;
     if (e.event_type === "ROOM_SEEN" && !e.payload?.via && sid) {
       if (seenInRoom.has(sid)) continue;
       seenInRoom.add(sid);
     }
-    if (e.event_type === "GATE_PERSON_OUT" && sid) seenInRoom.delete(sid); // after leaving, the next sighting counts
+    if (e.event_type === "GATE_PERSON_OUT" && sid && !wrong) seenInRoom.delete(sid); // after leaving, the next sighting counts
     lines.push(line);
   }
   return [...lines, ...alerts].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+const sidOf = (e: RawEvent) => (typeof e.payload?.student_id === "string" ? (e.payload.student_id as string) : null);
+const ms = (e: RawEvent) => Date.parse(e.observed_at);
+
+/**
+ * A named exit whose name is proven wrong: that student's FACE is recognised in the room from 5 s before to 15 s after (a real return takes longer: 48-54 s in the demos)
+ * the exit, with no door walk-in of theirs in between (demo 2026-12-05: jidan left on a body labelled Fahad; Fahad's
+ * face was recognised in the room the same second). Returns the wrongly named student, else null.
+ * Same rule as finalize_session (migration 20261205070000).
+ */
+export function wrongExitName(e: RawEvent, all: RawEvent[]): string | null {
+  const sid = sidOf(e);
+  if (e.event_type !== "GATE_PERSON_OUT" || !sid) return null;
+  const t = ms(e);
+  const seen = all.find((b) => b.event_type === "ROOM_SEEN" && sidOf(b) === sid && b.payload?.via !== "body"
+    && b.payload?.via !== "reentry_count" && ms(b) >= t - 5000 && ms(b) <= t + 15000);
+  if (!seen) return null;
+  const cameBack = all.some((g) => g.event_type === "GATE_ENTRY_RECOGNISED" && sidOf(g) === sid && ms(g) >= t && ms(g) <= ms(seen));
+  return cameBack ? null : sid;
 }
 
 export const FLAG_TEXT: Record<string, string> = {

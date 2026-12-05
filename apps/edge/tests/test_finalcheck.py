@@ -40,3 +40,20 @@ def test_nothing_is_collected_unless_a_check_is_running() -> None:
     fc.bodies(5, ["stu-a"], 100.0)
     fc.faces([], 100.0)
     assert out == [] and not fc.running
+
+
+def test_student_seen_recently_with_head_down_now_is_still_counted() -> None:
+    # Demo 2026-12-05: 4 seated, YOLO counted 3 (Refat head down, hidden); his face was matched 88 s earlier.
+    g = Gallery()
+    g.load(GALLERY)
+    out: list[dict] = []
+    fc = FinalCheck(g, Thresholds(), out.append, window_s=30)
+    fc.recent = lambda t: {"stu-a", "stu-b"}
+    fc.start(0.0)
+    for k in range(151):
+        fc.bodies(1, [], k * 0.2)
+        if k % 15 == 0:
+            fc.faces([FaceDet((0, 0, 80, 80), 0.9, near(A, 0.8, 300 + k))], k * 0.2)
+    r = out[0]
+    assert r["count"] == 2 and r["students"] == ["stu-a", "stu-b"]
+    assert r["seen_by_face"] == ["stu-a"]  # only faces are re-sent as room sightings

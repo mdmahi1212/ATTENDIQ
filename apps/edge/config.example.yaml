@@ -5,8 +5,8 @@ gate:
   process_every_nth: 1        # every new frame (GPU); 2 on a CPU-only laptop
   rotate: 0                   # clockwise degrees; 90 for a phone held in PORTRAIT with IP Webcam (it streams sideways)
   det_size: 640               # SCRFD input size
-  min_face_px: 48             # smaller faces are tracked only (eval: >= 40 px still safe at accept 0.40)
-  min_det_score: 0.6
+  min_face_px: 40             # door faces are small and fast; calibrated safe at >= 40 px (docs/face-eval.md)
+  min_det_score: 0.5
   # Entry line in normalised frame coords (0..1), drawn across the doorway as the CAMERA sees it.
   line_a: [0.0, 0.55]
   line_b: [1.0, 0.55]

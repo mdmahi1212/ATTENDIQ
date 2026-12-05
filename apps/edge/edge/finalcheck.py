@@ -34,6 +34,10 @@ class FinalCheck:
         self._faces: Counter[str] = Counter()
         self._bodies: set[str] = set()
         self._unknown = 0
+        # Students whose face the room camera matched recently and who have not left since (set by __main__):
+        # someone with their head down for the whole 30 s window is still in the room (demo 2026-12-05: Refat, face
+        # matched 88 s before the check, no exit; the count said 3 with 4 seated).
+        self.recent: Callable[[float], set[str]] | None = None
 
     @property
     def running(self) -> bool:
@@ -79,15 +83,16 @@ class FinalCheck:
         """Call with the lock held (or from tests)."""
         counts = self._counts or [0]
         by_face = {s for s, n in self._faces.items() if n >= MIN_SIGHTINGS}
-        named = by_face | self._bodies
+        hint = self.recent(t) if self.recent is not None else set()
+        named = by_face | self._bodies | hint
         return {
             "seen_by_face": sorted(by_face),  # edge-only: re-sent as ROOM_SEEN, never posted with the result
             # High end of the window, not the median: in a seated room a hidden person (behind someone, head down)
             # makes the count too LOW far more often than YOLO11x invents one (5-min demo 2026-11-29: 4 people, the
             # median said 3, and finalize rule G marked a student who was still there absent).
             # ... and never fewer than the different students recognised by face in the window (hidden bodies).
-            "count": max(int(round(float(np.percentile(counts, 90)))), len(by_face)),
-            "count_max": max(max(counts), len(by_face)),
+            "count": max(int(round(float(np.percentile(counts, 90)))), len(by_face | hint)),
+            "count_max": max(max(counts), len(by_face | hint)),
             "students": sorted(named),
             "unknown_faces": min(self._unknown, 99),
             "window_s": round(t - (self._start if self._start is not None else t), 1),

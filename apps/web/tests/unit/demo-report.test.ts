@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeEvent, eventLog, type RawEvent } from "@/lib/demo-report";
+import { describeEvent, eventLog, presenceTimeline, type RawEvent } from "@/lib/demo-report";
 
 const names: Record<string, string> = { a: "Tanim", b: "jidan" };
 const name = (id: string) => names[id] ?? "?";
@@ -48,5 +48,19 @@ describe("demo class event log", () => {
       "Someone left the room (the body was labelled Tanim, but Tanim was still in the room)",
       "Tanim recognised in the room",
     ]);
+  });
+});
+
+describe("presence timeline", () => {
+  it("joins sightings closer than 30 s and starts a new stay after a gap", () => {
+    const at = (s: number) => new Date(Date.UTC(2026, 11, 5, 1, 0, s)).toISOString();
+    const t = presenceTimeline([
+      ev("GATE_ENTRY_RECOGNISED", at(0), { student_id: "a" }),
+      ev("ROOM_SEEN", at(10), { student_id: "a" }),
+      ev("ROOM_SEEN", at(15), { student_id: "a", via: "body" }),
+      ev("ROOM_SEEN", at(55), { student_id: "a" }), // 40 s gap: went out and came back
+      ev("GATE_PERSON_OUT", at(20), { student_id: "a" }),
+    ]);
+    expect(t.get("a")).toEqual([{ from: at(0), to: at(15) }, { from: at(55), to: at(55) }]);
   });
 });

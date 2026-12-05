@@ -71,3 +71,11 @@ def test_compact_events_keeps_only_review_evidence() -> None:
     out = compact_events(events)
     assert [e["event_id"] for e in out] == ["d", "e", "f"]
     assert out[1] == {"event_id": "e", "type": "GATE_PERSON_OUT", "at": "t", "doubted": "x"}
+
+
+def test_room_sightings_every_5_s_are_thinned_for_the_model() -> None:
+    from edge.ai_review import compact_events
+
+    evs = [{"event_id": str(k), "type": "ROOM_SEEN", "at": f"2026-12-05T01:00:{k * 5:02d}Z",
+            "payload": {"student_id": "s1"}} for k in range(12)]  # one minute, every 5 s
+    assert [e["event_id"] for e in compact_events(evs)] == ["0", "6"]

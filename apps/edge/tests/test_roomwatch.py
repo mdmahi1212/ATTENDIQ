@@ -22,11 +22,12 @@ def face(emb, w: float = 80) -> FaceDet:  # noqa: ANN001
     return FaceDet((100, 100, 100 + w, 180), 0.9, emb)
 
 
-def test_enrolled_student_reported_twice_a_minute() -> None:
+def test_enrolled_student_reported_every_5_seconds() -> None:
     w, seen, unknown = make()
     for k in range(40):  # 80 s of frames
         w.update([face(near(A, 0.8, 100 + k))], k * 2.0)
-    assert seen == ["stu-a", "stu-a", "stu-a"] and unknown == []  # confirmed ~8 s, then every 30 s (SEEN_EVERY_S)
+    # confirmed at 8 s, then every 5 s (SEEN_EVERY_S); frames are 2 s apart, so at 8, 14, 20, ... 74 s
+    assert seen == ["stu-a"] * 12 and unknown == []
 
 
 def test_a_stranger_sitting_in_triggers_one_alert_and_glimpses_do_not() -> None:
@@ -78,8 +79,8 @@ def test_named_body_keeps_a_confirmed_student_seen_but_never_marks_anyone() -> N
     for k, t in enumerate((0.0, 5.0, 10.0)):
         w.update([face(near(A, 0.8, 60 + k))], t)  # face-confirmed at t=10
     assert seen == ["stu-a"]
-    w.bodies_seen({"stu-a"}, 25.0)  # face hidden, body still there: not yet 30 s
-    w.bodies_seen({"stu-a"}, 45.0)  # 30 s later: still in the room
+    w.bodies_seen({"stu-a"}, 12.0)  # face hidden, body still there: not yet 5 s
+    w.bodies_seen({"stu-a"}, 16.0)  # 6 s later: still in the room
     assert seen == ["stu-a", "stu-a"]
 
 

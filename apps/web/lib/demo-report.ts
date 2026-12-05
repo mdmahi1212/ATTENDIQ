@@ -91,3 +91,31 @@ export const FLAG_TEXT: Record<string, string> = {
   manual_check: "manual check",
   left_early: "left early",
 };
+
+export type Stay = { from: string; to: string };
+const STAY_GAP_MS = 30_000; // seen every 5 s: more than 30 s without a sighting starts a new stay
+
+/**
+ * When each student was seen in the room: every room sighting (face, or a named body = same person, face hidden)
+ * and every recognised walk-in at the door. Sightings closer than 30 s join one stay.
+ */
+export function presenceTimeline(events: RawEvent[]): Map<string, Stay[]> {
+  const points = new Map<string, number[]>();
+  for (const e of events) {
+    const sid = sidOf(e);
+    if (!sid || (e.event_type !== "ROOM_SEEN" && e.event_type !== "GATE_ENTRY_RECOGNISED")) continue;
+    points.set(sid, [...(points.get(sid) ?? []), ms(e)]);
+  }
+  const out = new Map<string, Stay[]>();
+  for (const [sid, ts] of points) {
+    ts.sort((a, b) => a - b);
+    const stays: { from: number; to: number }[] = [];
+    for (const t of ts) {
+      const last = stays[stays.length - 1];
+      if (last && t - last.to <= STAY_GAP_MS) last.to = t;
+      else stays.push({ from: t, to: t });
+    }
+    out.set(sid, stays.map((s) => ({ from: new Date(s.from).toISOString(), to: new Date(s.to).toISOString() })));
+  }
+  return out;
+}

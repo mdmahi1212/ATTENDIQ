@@ -6,7 +6,7 @@ import { Panel } from "@/components/dash";
 import { StateBadge } from "@/components/state-badge";
 import { FinalCheckPanel } from "@/app/sessions/[id]/final-check-panel";
 import { DEMO_KIND_LABEL, demoKind, demoTally } from "@/lib/demo";
-import { eventLog, FLAG_TEXT, type LogLine, type RawEvent } from "@/lib/demo-report";
+import { eventLog, FLAG_TEXT, presenceTimeline, type LogLine, type RawEvent } from "@/lib/demo-report";
 import { parseFinalCheck } from "@/lib/final-check";
 import { ATT_STATUS_LABEL, type AttStatus } from "@/lib/status";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,6 +21,23 @@ const TONE = { present: "text-emerald-600", late: "text-amber-600", absent: "tex
 const ALERT_TYPES = ["count_alert", "unknown_in_room", "left_no_return", "final_check"];
 // Messages to students that explain what happened (who was asked to verify).
 const ASK_TYPES: Record<string, string> = { verify_now: "Asked to verify on their phone", recheck_now: "Asked to confirm they are still in class" };
+
+/** Every event of the class, read 1000 rows at a time (the API's row cap; the room camera reports every 5 s). */
+async function allEvents(admin: ReturnType<typeof createAdminClient>, id: string): Promise<{ data: RawEvent[] }> {
+  const rows: RawEvent[] = [];
+  for (let from = 0; from < 50_000; from += 1000) {
+    const { data } = await admin
+      .from("edge_events")
+      .select("event_type, observed_at, payload")
+      .eq("session_id", id)
+      .not("event_type", "in", "(EDGE_HEARTBEAT,OCCUPANCY_UPDATED)")
+      .order("observed_at")
+      .range(from, from + 999);
+    rows.push(...((data ?? []) as RawEvent[]));
+    if (!data || data.length < 1000) break;
+  }
+  return { data: rows };
+}
 
 /** Everything about one finished demo class: result, final room check, every student, and the event log. */
 export default async function DemoReport({ params }: PageProps<"/admin/demo/[id]">) {
@@ -38,13 +55,7 @@ export default async function DemoReport({ params }: PageProps<"/admin/demo/[id]
       .from("attendance")
       .select("student_id, status, method, flags, note, first_seen_at, profiles!attendance_student_id_fkey(full_name, student_no)")
       .eq("session_id", id),
-    admin
-      .from("edge_events")
-      .select("event_type, observed_at, payload")
-      .eq("session_id", id)
-      .not("event_type", "in", "(EDGE_HEARTBEAT,OCCUPANCY_UPDATED)")
-      .order("observed_at")
-      .limit(2000),
+    allEvents(admin, id),
     admin
       .from("notifications")
       .select("type, title, body, created_at, user_id")
@@ -68,7 +79,8 @@ export default async function DemoReport({ params }: PageProps<"/admin/demo/[id]
     seen.add(key);
     alertLines.push({ at: n.created_at, kind: "alert", text: `Professor alert: ${n.title}${n.body ? ` - ${n.body}` : ""}` });
   }
-  const log = eventLog((events ?? []) as RawEvent[], name, alertLines);
+  const log = eventLog(events, name, alertLines);
+  const stays = presenceTimeline(events);
   const t = demoTally(att ?? []);
   const fc = parseFinalCheck(s.final_check);
   const minutes = Math.round((Date.parse(s.ends_at) - Date.parse(s.starts_at)) / 60000);
@@ -125,6 +137,12 @@ export default async function DemoReport({ params }: PageProps<"/admin/demo/[id]
                     {flags.length ? ` · ${flags.map((f) => FLAG_TEXT[f]).join(", ")}` : ""}
                   </div>
                   {a.note && <div className="text-xs">{a.note}</div>}
+                  {stays.get(a.student_id)?.length ? (
+                    <div className="text-xs text-muted-foreground" data-testid="presence-timeline">
+                      in the room{" "}
+                      {stays.get(a.student_id)!.map((st) => `${fmtSeoul(st.from, "HH:mm:ss")}–${fmtSeoul(st.to, "HH:mm:ss")}`).join(", then ")}
+                    </div>
+                  ) : null}
                 </li>
               );
             })}

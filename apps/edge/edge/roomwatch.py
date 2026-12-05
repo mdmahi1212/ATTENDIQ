@@ -17,7 +17,7 @@ from edge.decision import Thresholds
 from edge.gallery import Gallery
 from edge.gate import FaceDet
 
-SEEN_EVERY_S = 30.0  # was 60: finalize judges 'still here' from the last ROOM_SEEN; report presence twice a minute
+SEEN_EVERY_S = 5.0  # every 5 s: a presence timeline per student (user decision 2026-12-05; was 30)
 UNKNOWN_EVERY_S = 120.0
 UNKNOWN_FRAMES = 5  # frames with an unknown clear face ...
 UNKNOWN_WINDOW_S = 10.0  # ... within this many seconds

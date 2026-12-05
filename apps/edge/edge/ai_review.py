@@ -69,8 +69,21 @@ REVIEW_EVENTS = ("GATE_ENTRY_RECOGNISED", "GATE_ENTRY_UNKNOWN", "GATE_PERSON_OUT
 KEEP_PAYLOAD = ("student_id", "score", "margin", "via", "doubted", "result", "face_score", "liveness_ok", "qr_ok")
 
 
+ROOM_SEEN_EVERY_S = 30.0  # the room camera reports every 5 s; the model needs far fewer sightings
+
+
+def _epoch(at: object) -> float | None:
+    from datetime import datetime
+
+    try:
+        return datetime.fromisoformat(str(at).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
 def compact_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
+    last_seen: dict[str, float] = {}
     for e in events:
         kind = str(e.get("type", ""))
         payload = e.get("payload") or {}
@@ -78,6 +91,12 @@ def compact_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         if kind == "ROOM_SEEN" and isinstance(payload, dict) and payload.get("via") == "body":
             continue
+        if kind == "ROOM_SEEN" and isinstance(payload, dict) and payload.get("via") is None:
+            sid, t = str(payload.get("student_id", "")), _epoch(e.get("at"))
+            if t is not None:
+                if t - last_seen.get(sid, -1e18) < ROOM_SEEN_EVERY_S:
+                    continue
+                last_seen[sid] = t
         keep = {k: payload[k] for k in KEEP_PAYLOAD if isinstance(payload, dict) and k in payload}
         out.append({"event_id": e.get("event_id"), "type": kind, "at": e.get("at"), **keep})
     return out

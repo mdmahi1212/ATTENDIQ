@@ -1,0 +1,9 @@
+# media with students' faces and render outputs stay local (like demo/videos)
+assets/
+*.mp4
+*.m4a
+*.wav
+*.mp3
+*.jpg
+*.log
+audio_graph.txt

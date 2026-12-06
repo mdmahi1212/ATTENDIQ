@@ -1,4 +1,4 @@
-"""Render the AttendIQ documentary (1080x1920, 30 fps): collage scenes + captions + voice + music + sound effects.
+"""Render the AttendIQ documentary (1920x1080, 30 fps): collage scenes + captions + voice + music + sound effects.
 
   python make.py                 full render -> AttendIQ_documentary.mp4
   python make.py --still door 4  one frame of a scene at t seconds -> preview_door_4.jpg
@@ -23,10 +23,11 @@ FF = imageio_ffmpeg.get_ffmpeg_exe()
 SR = 44100
 HOLD = 3.0
 XF = 8  # frames of cross-dissolve between scenes
-CAP_Y = 1400
+CAP_Y = 880
 KEYS = {"roll", "proxies", "classroom", "prove", "phones", "door", "room", "laptop", "face", "photo", "models",
         "present", "late", "five", "timeline", "video", "mqtt", "cloud", "rule", "liveness", "code", "waits",
-        "still", "absent", "professor", "guess", "eight", "correct", "attendiq", "proof", "friend", "ai"}
+        "still", "absent", "professor", "guess", "eight", "correct", "attendiq", "proof", "friend", "ai",
+        "architecture", "layers", "supabase", "portals", "finalizes", "report", "verify"}
 NO_CAPS_AFTER = {"result": "AttendIQ"}  # the title card says it
 
 

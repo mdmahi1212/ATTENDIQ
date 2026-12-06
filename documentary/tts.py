@@ -27,8 +27,11 @@ async def one(sid: str, text: str) -> None:
 
 
 async def main() -> None:
+    import sys
+    only = set(sys.argv[1:])
     for sid, text in SCENES:
-        await one(sid, text)
+        if not only or sid in only:
+            await one(sid, text)
 
 
 asyncio.run(main())

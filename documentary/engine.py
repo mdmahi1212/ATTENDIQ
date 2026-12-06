@@ -11,8 +11,8 @@ from PIL import Image, ImageDraw
 
 from collage import ease, ease_out, font
 
-W, H, FPS = 1080, 1920, 30
-BW, BH = 1188, 2112  # board is 10% larger than the screen so the camera can push in
+W, H, FPS = 1920, 1080, 30
+BW, BH = 2112, 1188  # board is 10% larger than the screen so the camera can push in
 
 
 @dataclass
@@ -203,7 +203,7 @@ def render_scene(sc: Scene):
 
 STOP = set("a an the and or of to in on at is it its by for with one two be are was what which then so if "
            "who where when every that this than into over about we our their they them as must only".split())
-CAP_FONT = font("seguibl.ttf", 66)
+CAP_FONT = font("seguibl.ttf", 60)
 BLUE_BOX = (38, 102, 230)
 
 
@@ -238,7 +238,7 @@ def caption_sprite(words: list[str], key: int | None) -> np.ndarray:
     widths = [d0.textlength(w, font=CAP_FONT) for w in up]
     lines, cur, cw = [], [], 0.0
     for i, w in enumerate(widths):
-        if cur and cw + space + w > 930:
+        if cur and cw + space + w > 1500:
             lines.append(cur)
             cur, cw = [], 0.0
         cur.append(i)

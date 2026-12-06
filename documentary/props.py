@@ -128,7 +128,7 @@ def floorplan(w: int, h: int, seed: int) -> tuple[np.ndarray, dict[str, tuple[fl
     d.text((rx0 + 14, door_y1 + 10), "DOOR", font=TYPE(26), fill=navy)
     d.rectangle(((rx0 + rx1) / 2 - 180, ry0 + 18, (rx0 + rx1) / 2 + 180, ry0 + 34), fill=navy)
     d.text(((rx0 + rx1) / 2 - 60, ry0 + 42), "BOARD", font=TYPE(24), fill=navy)
-    cols, rows_n = 4, 6
+    cols, rows_n = (6, 4) if w > h else (4, 6)
     for r in range(rows_n):
         for c in range(cols):
             x = rx0 + 150 + c * (rx1 - rx0 - 220) / (cols - 1) - 40

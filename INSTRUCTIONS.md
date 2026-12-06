@@ -192,7 +192,7 @@ Periodic checks follow the one-minute server tick (with stable room-count sample
 | Simulator class | removed from the live database on 2026-11-23 (no simulated students left); `supabase/seed.sql` recreates them on a fresh setup |
 | Remove demo / test classes | `powershell -ExecutionPolicy Bypass -File scripts\reset-demo.ps1` (type `RESET`) |
 | Milestone PDF again | `python scripts\make-milestone-pdf.py` â†’ `docs\AttendIQ-Milestone-Report.pdf` |
-| Documentary video (16:9, ~90 s) | `cd documentary; python make.py` → `documentary\AttendIQ_documentary.mp4` (see `documentary\README.md`) |
+| Documentary video (16:9, ~3.5 min) | `cd documentary; python make.py` → `documentary\AttendIQ_documentary.mp4` (see `documentary\README.md`) |
 | Web tests | `cd apps\web; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test` |
 | Edge tests | `cd apps\edge; .\.venv\Scripts\python.exe -m pytest -q` |
 

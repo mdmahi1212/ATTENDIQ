@@ -1,4 +1,4 @@
-# AttendIQ documentary (16:9, 1920x1080, ~90 s)
+# AttendIQ documentary (16:9, 1920x1080, ~3.5 min)
 
 Paper-collage "case file" style: each scene builds up (photos, stamps, red strings) in sync with the narration.
 

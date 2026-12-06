@@ -245,7 +245,7 @@ def app_screen(w: int, h: int, step: int, face: np.ndarray) -> np.ndarray:
     d.rectangle((0, 0, w, int(h * 0.1)), fill=(37, 99, 235))
     d.text((w / 2, h * 0.055), "AttendIQ · Verify now", font=font("segoeuib.ttf", int(w * 0.065)),
            fill=(255, 255, 255), anchor="mm")
-    titles = ["1  Your face", "2  Liveness: blink", "3  Room code"]
+    titles = ["1  Your face", "2  Liveness: blink", "3  Tap your seat", "Backup: room code"]
     d.text((w / 2, h * 0.15), titles[step], font=font("segoeuib.ttf", int(w * 0.075)), fill=(20, 24, 32), anchor="mm")
     if step < 2:
         from collage import cover
@@ -261,7 +261,7 @@ def app_screen(w: int, h: int, step: int, face: np.ndarray) -> np.ndarray:
         im.paste(Image.fromarray(qr(q, 7)), ((w - q) // 2, int(h * 0.24)))
         msg = "Code changes every 20 s"
     d.text((w / 2, h * 0.8), msg, font=font("segoeui.ttf", int(w * 0.06)), fill=(60, 66, 80), anchor="mm")
-    dots = [(w / 2 - 60 + k * 60, h * 0.9) for k in range(3)]
+    dots = [(w / 2 - 90 + k * 60, h * 0.9) for k in range(4)]
     for k, (x, y) in enumerate(dots):
         col = (34, 197, 94) if k <= step else (200, 205, 215)
         d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=col)
@@ -355,3 +355,156 @@ def film_strip(frames: list[np.ndarray], labels: list[str], fw: int) -> np.ndarr
 
 
 _unused = (CARD, GREEN, from_pil, rgba)
+
+
+# ---------- props added for the full-feature cut ----------
+
+ROOM_PEOPLE = [(0.30, 0.68), (0.56, 0.70), (0.63, 0.57), (0.61, 0.47)]  # people in assets/room_end.jpg (x, y of 0..1)
+YOU = 1  # the student who taps their seat
+
+
+def checkin_screen(w: int, h: int) -> np.ndarray:
+    """A generic campus check-in app (no real brand): Bluetooth beacon + location = 'checked in'."""
+    im = Image.new("RGB", (w, h), (244, 246, 250))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, w, int(h * 0.1)), fill=(90, 96, 110))
+    d.text((w / 2, h * 0.055), "Campus Check-in", font=font("segoeuib.ttf", int(w * 0.07)), fill=(255, 255, 255), anchor="mm")
+    d.text((w / 2, h * 0.17), "IoT · Room 304 · 10:00", font=font("segoeui.ttf", int(w * 0.06)), fill=(60, 66, 80), anchor="mm")
+    rows = [("Bluetooth beacon", "found"), ("Location", "in building"), ("Wi-Fi", "campus")]
+    for i, (a, b) in enumerate(rows):
+        y = h * (0.28 + i * 0.1)
+        d.rounded_rectangle((w * 0.07, y - h * 0.04, w * 0.93, y + h * 0.04), radius=14, fill=(255, 255, 255), outline=(220, 224, 232))
+        d.text((w * 0.12, y), a, font=font("segoeuib.ttf", int(w * 0.055)), fill=(30, 34, 44), anchor="lm")
+        d.text((w * 0.88, y), b, font=font("segoeui.ttf", int(w * 0.05)), fill=(22, 150, 80), anchor="rm")
+    d.rounded_rectangle((w * 0.12, h * 0.62, w * 0.88, h * 0.74), radius=24, fill=(34, 170, 90))
+    d.text((w / 2, h * 0.68), "Checked in", font=font("segoeuib.ttf", int(w * 0.085)), fill=(255, 255, 255), anchor="mm")
+    d.text((w / 2, h * 0.82), "…but is it really you?", font=font("segoeuii.ttf", int(w * 0.055)), fill=(150, 60, 60), anchor="mm")
+    return np.array(im)
+
+
+def cctv(w: int) -> np.ndarray:
+    """A bullet CCTV camera with a big zoom lens on a wall mount."""
+    h = int(w * 0.75)
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((w * 0.62, h * 0.45, w * 0.7, h * 0.85), fill=(150, 152, 158, 255))
+    d.rounded_rectangle((w * 0.5, h * 0.82, w * 0.86, h * 0.95), radius=8, fill=(120, 122, 128, 255))
+    d.rounded_rectangle((w * 0.08, h * 0.12, w * 0.92, h * 0.52), radius=int(h * 0.1), fill=(236, 236, 232, 255),
+                        outline=(150, 150, 150, 255), width=3)
+    d.polygon([(w * 0.02, h * 0.06), (w * 0.95, h * 0.06), (w * 0.95, h * 0.16), (w * 0.02, h * 0.16)], fill=(215, 215, 212, 255))
+    d.ellipse((w * 0.0, h * 0.13, w * 0.2, h * 0.51), fill=(30, 32, 38, 255))
+    d.ellipse((w * 0.03, h * 0.19, w * 0.17, h * 0.45), fill=(40, 60, 110, 255))
+    d.ellipse((w * 0.06, h * 0.23, w * 0.11, h * 0.31), fill=(200, 220, 255, 255))
+    d.text((w * 0.55, h * 0.32), "4K · 30x ZOOM", font=font("segoeuib.ttf", int(w * 0.065)), fill=(70, 70, 76, 255), anchor="mm")
+    return pm(shadow(np.array(im), off=(6, 10), blur=10, op=0.45))
+
+
+def door_light(w: int, color: tuple[int, int, int] | None) -> np.ndarray:
+    """The ESP32 door light box: off, green (marked) or red (please verify)."""
+    h = int(w * 1.25)
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=16, fill=(40, 42, 48, 255))
+    c = color or (70, 72, 78)
+    r = w * 0.3
+    cx, cy = w / 2, h * 0.42
+    if color:
+        for k in range(6, 0, -1):
+            rr = r * (1 + k * 0.12)
+            d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(*c, 30))
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(*c, 255))
+    d.text((cx, h * 0.83), "ESP32", font=TYPE(int(w * 0.14)), fill=(200, 200, 205, 255), anchor="mm")
+    return pm(shadow(np.array(im), off=(6, 10), blur=10, op=0.45))
+
+
+def magnifier(crop: np.ndarray, r: int, sharp: bool) -> np.ndarray:
+    """A round lens showing an enlarged crop (sharp = optical, else soft digital upscale)."""
+    import cv2
+    s = 2 * r
+    small = crop if sharp else cv2.resize(crop, (max(8, crop.shape[1] // 3), max(8, crop.shape[0] // 3)), interpolation=cv2.INTER_AREA)
+    big = cv2.resize(small, (s, s), interpolation=cv2.INTER_CUBIC if sharp else cv2.INTER_LINEAR)
+    pad = int(r * 0.9)
+    W2 = s + pad + 40
+    im = Image.new("RGBA", (W2, W2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.line((s - 10, s - 10, W2 - 20, W2 - 20), fill=(60, 44, 30, 255), width=int(r * 0.22))
+    m = Image.new("L", (s, s), 0)
+    ImageDraw.Draw(m).ellipse((0, 0, s - 1, s - 1), fill=255)
+    im.paste(Image.fromarray(big).convert("RGBA"), (10, 10), m)
+    d.ellipse((6, 6, s + 14, s + 14), outline=(50, 50, 54, 255), width=int(r * 0.09))
+    return pm(shadow(np.array(im), off=(6, 10), blur=10, op=0.45))
+
+
+def overlay_boxes(img: np.ndarray, boxes: list[tuple[float, float, float, float, tuple[int, int, int], str]],
+                  dashed: bool = False) -> np.ndarray:
+    """Draw labelled boxes (x0, y0, x1, y1 as 0..1) on a copy of an image."""
+    import cv2
+    out = img.copy()
+    hh, ww = out.shape[:2]
+    lw = max(3, ww // 300)
+    for x0, y0, x1, y1, col, label in boxes:
+        p0, p1 = (int(x0 * ww), int(y0 * hh)), (int(x1 * ww), int(y1 * hh))
+        cv2.rectangle(out, p0, p1, col, lw, cv2.LINE_AA)
+        if label:
+            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, ww / 1400, 2)
+            cv2.rectangle(out, (p0[0], p0[1] - th - 12), (p0[0] + tw + 10, p0[1]), col, -1)
+            cv2.putText(out, label, (p0[0] + 5, p0[1] - 7), cv2.FONT_HERSHEY_SIMPLEX, ww / 1400, (255, 255, 255), 2, cv2.LINE_AA)
+    return out
+
+
+def grid_lines(img: np.ndarray, n: int = 2) -> np.ndarray:
+    import cv2
+    out = img.copy()
+    hh, ww = out.shape[:2]
+    for k in range(1, n):
+        for i in range(0, hh, 28):
+            cv2.line(out, (ww * k // n, i), (ww * k // n, i + 16), (255, 210, 40), 5)
+        for i in range(0, ww, 28):
+            cv2.line(out, (i, hh * k // n), (i + 16, hh * k // n), (255, 210, 40), 5)
+    return out
+
+
+def seat_screen(w: int, h: int, room: np.ndarray) -> np.ndarray:
+    """Self-verify step 3: tap your seat on the room camera's map."""
+    from collage import cover
+    im = Image.new("RGB", (w, h), (246, 247, 250))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, w, int(h * 0.1)), fill=(37, 99, 235))
+    d.text((w / 2, h * 0.055), "AttendIQ · Verify now", font=font("segoeuib.ttf", int(w * 0.065)), fill=(255, 255, 255), anchor="mm")
+    d.text((w / 2, h * 0.15), "3  Tap your seat", font=font("segoeuib.ttf", int(w * 0.075)), fill=(20, 24, 32), anchor="mm")
+    pw, ph = int(w * 0.92), int(w * 0.92 * 9 / 16)
+    x0, y0 = (w - pw) // 2, int(h * 0.24)
+    im.paste(Image.fromarray(cover(room, pw, ph)), (x0, y0))
+    for i, (px, py) in enumerate(ROOM_PEOPLE):
+        cx, cy = x0 + px * pw, y0 + py * ph
+        if i == YOU:
+            d.ellipse((cx - 26, cy - 26, cx + 26, cy + 26), outline=(37, 99, 235), width=6)
+            d.text((cx, cy - 44), "you", font=font("segoeuib.ttf", int(w * 0.05)), fill=(37, 99, 235), anchor="mm")
+        d.ellipse((cx - 11, cy - 11, cx + 11, cy + 11), fill=(255, 196, 0), outline=(40, 40, 40), width=2)
+    d.text((w / 2, y0 + ph + h * 0.06), "Dots = people the room", font=font("segoeui.ttf", int(w * 0.055)), fill=(60, 66, 80), anchor="mm")
+    d.text((w / 2, y0 + ph + h * 0.1), "camera sees right now", font=font("segoeui.ttf", int(w * 0.055)), fill=(60, 66, 80), anchor="mm")
+    for k in range(4):
+        x, y = w / 2 - 90 + k * 60, h * 0.9
+        col = (34, 197, 94) if k <= 2 else (200, 205, 215)
+        d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=col)
+    return np.array(im)
+
+
+def map_pin(w: int, h: int, seed: int) -> np.ndarray:
+    """A street map with a location pin (for 'fake location')."""
+    im = Image.new("RGB", (w, h), (232, 236, 226))
+    d = ImageDraw.Draw(im)
+    rng = np.random.default_rng(seed)
+    for _ in range(9):
+        if rng.random() < 0.5:
+            y = rng.uniform(0, h)
+            d.line((0, y, w, y + rng.uniform(-30, 30)), fill=(255, 255, 255), width=int(rng.integers(6, 14)))
+        else:
+            x = rng.uniform(0, w)
+            d.line((x, 0, x + rng.uniform(-30, 30), h), fill=(255, 255, 255), width=int(rng.integers(6, 14)))
+    d.rectangle((w * 0.55, h * 0.15, w * 0.85, h * 0.4), fill=(200, 222, 196))
+    cx, cy = w * 0.45, h * 0.5
+    d.ellipse((cx - 28, cy - 70, cx + 28, cy - 14), fill=(220, 40, 40))
+    d.polygon([(cx - 24, cy - 34), (cx + 24, cy - 34), (cx, cy + 10)], fill=(220, 40, 40))
+    d.ellipse((cx - 10, cy - 52, cx + 10, cy - 32), fill=(255, 255, 255))
+    return np.array(im)

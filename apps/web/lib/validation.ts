@@ -198,11 +198,27 @@ export function policyWithTimingPercentages(value: unknown): unknown {
   };
 }
 
+export const OLLAMA_MODELS = ["qwen2.5:3b", "qwen2.5:3b-omb-32k", "qwen3.5:9b", "qwen3.5:9b-omb-64k"] as const;
+/** opencode model ids are `provider/model`, e.g. `opencode/big-pickle` or `ollama/qwen2.5:3b`. */
+export const OPENCODE_MODEL_RE = /^[a-z0-9][a-z0-9_-]*\/[A-Za-z0-9][A-Za-z0-9._:/-]{0,120}$/;
+
 export const aiReviewSchema = z.object({
   mode: z.enum(["off", "recommend", "auto_apply"]),
-  model: z.enum(["qwen2.5:3b", "qwen2.5:3b-omb-32k", "qwen3.5:9b", "qwen3.5:9b-omb-64k"]),
+  // Settings saved before 2026-12-07 have no provider: they were Ollama.
+  provider: z.enum(["ollama", "opencode"]).default("ollama"),
+  model: z.string().min(1),
   live_checks: z.boolean(),
   auto_apply_min_confidence: z.number().min(0.98).max(1),
+}).superRefine((v, ctx) => {
+  const ok = v.provider === "ollama"
+    ? (OLLAMA_MODELS as readonly string[]).includes(v.model)
+    : OPENCODE_MODEL_RE.test(v.model);
+  if (!ok) {
+    ctx.addIssue({
+      code: "custom", path: ["model"],
+      message: v.provider === "ollama" ? "Choose one of the installed Ollama models." : "Use an opencode model id like opencode/big-pickle.",
+    });
+  }
 });
 export type AiReviewSettings = z.infer<typeof aiReviewSchema>;
 

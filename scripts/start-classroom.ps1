@@ -82,6 +82,8 @@ if ($Video) { $edgeArgs += " --video '$((Resolve-Path $Video).Path)'" }
 if ($Presence) { $edgeArgs += " --presence" }
 if (Test-PyModule "edge") { Write-Host "edge already running (reused)" }
 else { Start-Part "edge" (Join-Path $repo "apps\edge") (Get-Restarting ".\.venv\Scripts\python.exe -m edge$edgeArgs") }
+# AI review runs in its own window so it finishes after class even when the edge stops.
+& (Join-Path $PSScriptRoot "run-ai-review.ps1")
 
 Write-Host ""
 Write-Host "Classroom stack starting (MQTT port $MqttPort). Watch the 'edge' window for 'session ... gallery N students'." -ForegroundColor Green

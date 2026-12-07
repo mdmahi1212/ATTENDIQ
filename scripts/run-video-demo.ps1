@@ -40,6 +40,8 @@ Write-Host "  live view  : http://127.0.0.1:8090"
 Write-Host "  log        : $log"
 Write-Host "Waiting for the class: press a length on the website (Admin -> Demo)."
 Start-Process "http://127.0.0.1:8090"
+# AI review in its own window: it finishes after the demo process exits.
+& (Join-Path $PSScriptRoot "run-ai-review.ps1")
 
 Push-Location $edge
 try {

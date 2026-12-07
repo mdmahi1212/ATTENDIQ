@@ -177,9 +177,9 @@ export type Database = {
         ]
       }
       ai_review_jobs: {
-        Row: { id: string; session_id: string; room_id: string | null; stage: string; status: string; model: string; mode: string; created_at: string; updated_at: string; claimed_by: string | null; claimed_at: string | null; completed_at: string | null; error: string | null; input_event_ids: string[] }
-        Insert: { id?: string; session_id: string; room_id?: string | null; stage: string; status?: string; model: string; mode: string; created_at?: string; updated_at?: string; claimed_by?: string | null; claimed_at?: string | null; completed_at?: string | null; error?: string | null; input_event_ids?: string[] }
-        Update: { id?: string; session_id?: string; room_id?: string | null; stage?: string; status?: string; model?: string; mode?: string; created_at?: string; updated_at?: string; claimed_by?: string | null; claimed_at?: string | null; completed_at?: string | null; error?: string | null; input_event_ids?: string[] }
+        Row: { id: string; session_id: string; room_id: string | null; stage: string; status: string; model: string; provider: string; mode: string; created_at: string; updated_at: string; claimed_by: string | null; claimed_at: string | null; completed_at: string | null; error: string | null; input_event_ids: string[] }
+        Insert: { id?: string; session_id: string; room_id?: string | null; stage: string; status?: string; model: string; provider?: string; mode: string; created_at?: string; updated_at?: string; claimed_by?: string | null; claimed_at?: string | null; completed_at?: string | null; error?: string | null; input_event_ids?: string[] }
+        Update: { id?: string; session_id?: string; room_id?: string | null; stage?: string; status?: string; model?: string; provider?: string; mode?: string; created_at?: string; updated_at?: string; claimed_by?: string | null; claimed_at?: string | null; completed_at?: string | null; error?: string | null; input_event_ids?: string[] }
         Relationships: []
       }
       ai_review_findings: {

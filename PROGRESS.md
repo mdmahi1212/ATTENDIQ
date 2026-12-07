@@ -387,3 +387,14 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
   unseen window 150 s/10 % (R4), unnamed or wrongly-named observed exit + student never seen again -> left (R5, R6),
   demo class starts when the edge is ready (E4), camera survives frame read errors + LLM unloaded / not during class
   (E5), AI review claim fixed (A1) and set to recommend with qwen3.5:9b (its proposals were wrong in tests).
+- 2026-12-07 AI review fixed + opencode provider. Why it did not work: qwen3.5:9b (6.5 GB) does not fit the 6 GB GPU
+  (minutes per class on the CPU), the worker lived inside the edge/demo process and died with it after class, a failed
+  job blocked the queue, Ollama's default context cut long timelines (empty reply), and qwen2.5:3b looped until the
+  token limit. Now: Settings -> AI model = Ollama (default qwen2.5:3b) or opencode (`opencode run`, any provider/model;
+  cloud models warned in the UI); standalone worker `python -m edge.ai_review` / scripts/run-ai-review.ps1 (edge's own
+  worker idles while it runs); num_ctx sized to the prompt; schema caps reason length; confidence outside 0-1 dropped;
+  failed jobs rotate behind fresh ones; room_presence (first/last sighting per student) added to the input.
+  Migrations 20261207120000 (provider column) + 20261207130000 (retry order), applied. Measured: all 13 jobs complete;
+  qwen2.5:3b 10-15 s per class on the GPU; opencode/big-pickle 10-60 s. On the 8/8 class 3f133dc4 big-pickle went from
+  2 wrong proposals to 1 (jidan looks back in at the door and is recognised in the room after the unnamed exits).
+  Edge 122 tests, web 169 unit + e2e ai-settings.spec.ts.

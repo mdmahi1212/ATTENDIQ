@@ -18,7 +18,7 @@ export default async function SettingsPage() {
   const demoParsed = demoData?.value ? demoPolicySchema.safeParse(demoPolicy(demoData.value)) : null;
   const effectiveDemo = demoParsed?.success ? demoParsed.data : demoPolicy();
   const aiParsed = aiReviewSchema.safeParse(aiData?.value ?? {
-    mode: "off", model: "qwen2.5:3b", live_checks: true, auto_apply_min_confidence: 0.98,
+    mode: "off", provider: "ollama", model: "qwen2.5:3b", live_checks: true, auto_apply_min_confidence: 0.98,
   });
   return (
     <>
@@ -43,7 +43,7 @@ export default async function SettingsPage() {
         <DemoPolicyForm policy={effectiveDemo} updatedAt={demoData?.updated_at ?? null} />
       </section>
       <section className="mt-8 space-y-4">
-        <PageHeader title="AI attendance review" description="Review ordered class events with a local Ollama model. Attendance rules remain authoritative unless an eligible finding is approved or auto-applied." />
+        <PageHeader title="AI attendance review" description="Review ordered class events with a local Ollama model, or any opencode model. Attendance rules remain authoritative unless an eligible finding is approved or auto-applied." />
         {aiParsed.success ? <AiReviewForm settings={aiParsed.data as AiReviewSettings} updatedAt={aiData?.updated_at ?? null} /> :
           <p className="text-sm text-destructive">The stored AI review settings are invalid: {aiParsed.error.issues[0]?.message}</p>}
       </section>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aiReviewSchema,
   cameraGeometrySchema,
   classTimingSchema,
   courseSchema,
@@ -124,5 +125,20 @@ describe("zod schemas", () => {
     expect(cameraGeometrySchema.safeParse({ camera_id: ID, roi: [[0, 0], [1, 0], [1, 1]], entry_line: [[0, 0.5], [1, 0.5]] }).success).toBe(true);
     expect(cameraGeometrySchema.safeParse({ camera_id: ID, roi: [[0, 0], [2, 0], [1, 1]], entry_line: null }).success).toBe(false);
     expect(cameraGeometrySchema.safeParse({ camera_id: ID, roi: null, entry_line: [[0, 0]] }).success).toBe(false);
+  });
+});
+
+describe("aiReviewSchema", () => {
+  const base = { mode: "recommend", live_checks: false, auto_apply_min_confidence: 0.98 };
+  it("accepts the installed Ollama models and defaults old settings to Ollama", () => {
+    const r = aiReviewSchema.safeParse({ ...base, model: "qwen2.5:3b" });
+    expect(r.success && r.data.provider).toBe("ollama");
+    expect(aiReviewSchema.safeParse({ ...base, provider: "ollama", model: "llama3" }).success).toBe(false);
+  });
+  it("accepts opencode provider/model ids only", () => {
+    expect(aiReviewSchema.safeParse({ ...base, provider: "opencode", model: "opencode/big-pickle" }).success).toBe(true);
+    expect(aiReviewSchema.safeParse({ ...base, provider: "opencode", model: "ollama/qwen3.5:9b" }).success).toBe(true);
+    expect(aiReviewSchema.safeParse({ ...base, provider: "opencode", model: "big-pickle" }).success).toBe(false);
+    expect(aiReviewSchema.safeParse({ ...base, provider: "opencode", model: "x/a b; rm" }).success).toBe(false);
   });
 });

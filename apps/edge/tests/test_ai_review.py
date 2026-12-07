@@ -79,3 +79,62 @@ def test_room_sightings_every_5_s_are_thinned_for_the_model() -> None:
     evs = [{"event_id": str(k), "type": "ROOM_SEEN", "at": f"2026-12-05T01:00:{k * 5:02d}Z",
             "payload": {"student_id": "s1"}} for k in range(12)]  # one minute, every 5 s
     assert [e["event_id"] for e in compact_events(evs)] == ["0", "6"]
+
+
+def test_parse_findings_accepts_fenced_and_wrapped_json() -> None:
+    import pytest
+
+    from edge.ai_review import _parse_findings
+
+    assert _parse_findings('{"findings": []}') == {"findings": []}
+    assert _parse_findings('```json\n{"findings": [{"a": 1}]}\n```')["findings"] == [{"a": 1}]
+    assert _parse_findings('Here it is: {"findings": []} done')["findings"] == []
+    with pytest.raises(ValueError):
+        _parse_findings("no json here")
+    with pytest.raises(ValueError):
+        _parse_findings('{"other": 1}')
+
+
+def test_opencode_text_joins_text_parts_and_raises_on_error() -> None:
+    import json
+
+    import pytest
+
+    from edge.ai_review import opencode_text
+
+    lines = [
+        {"type": "step_start", "part": {"type": "step-start"}},
+        {"type": "text", "part": {"type": "text", "text": '{"findings":'}},
+        {"type": "text", "part": {"type": "text", "text": "[]}"}},
+        {"type": "step_finish", "part": {"type": "step-finish"}},
+    ]
+    assert opencode_text("\n".join(json.dumps(x) for x in lines) + "\nnot json") == '{"findings":[]}'
+    with pytest.raises(ValueError):
+        opencode_text(json.dumps({"type": "error", "error": {"message": "rate limited"}}))
+
+
+def test_context_tokens_grows_with_the_prompt_and_is_capped() -> None:
+    from edge.ai_review import context_tokens
+
+    assert context_tokens("x" * 100) == 8192
+    assert context_tokens("x" * 20_000) == 16_384
+    assert context_tokens("x" * 500_000) == 32_768
+
+
+def test_drops_confidence_outside_zero_to_one() -> None:
+    raw = {"findings": [{"student_id": "student-1", "proposed_status": "present", "confidence": 100,
+                         "reason": "Percent, not a probability.", "evidence_event_ids": ["event-1"]}]}
+    assert validate_findings(_job(), raw) == []  # type: ignore[arg-type]
+
+
+def test_presence_summary_uses_face_and_body_sightings() -> None:
+    from edge.ai_review import presence_summary
+
+    events = [
+        {"type": "ROOM_SEEN", "at": "2026-12-05T14:50:00Z", "payload": {"student_id": "s1"}},
+        {"type": "ROOM_SEEN", "at": "2026-12-05T14:55:00Z", "payload": {"student_id": "s1", "via": "body"}},
+        {"type": "GATE_PERSON_OUT", "at": "2026-12-05T14:58:00Z", "payload": {"via": "body"}},
+    ]
+    assert presence_summary(events) == [
+        {"student_id": "s1", "first_seen": "2026-12-05T14:50:00Z", "last_seen": "2026-12-05T14:55:00Z", "sightings": 2},
+    ]

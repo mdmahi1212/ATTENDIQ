@@ -47,6 +47,12 @@ Works end to end (~2 min per class after the prompt was compacted and thinking t
 runs were all **wrong** against the video (jidan → present twice, Refat → absent). It is therefore advisory only
 (`mode: recommend`): proposals are shown on Admin → AI review and never change attendance by themselves.
 
+## AI review after the 2026-12-07 fixes (recommend mode)
+On 3f133dc4 (8/8 by the rules): `qwen2.5:3b` (Ollama, GPU) 10 s, 0 valid proposals. `opencode/big-pickle` (opencode,
+cloud) 60 s, 1 proposal: jidan absent -> present (he looks in at the door after leaving and the room camera recognises
+his face then) - wrong against the video, so it stays a recommendation. Before `room_presence` was added it also
+proposed a second wrong change.
+
 ## Limits
 One recording, 6 people, one room and camera placement. Door recognition fails for faces under caps or turned away;
 those students are marked by the room camera instead. Swapped body tracks between neighbours still happen; the rules

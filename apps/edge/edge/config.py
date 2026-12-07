@@ -21,6 +21,7 @@ class Env(BaseSettings):
     edge_device_key: str
     api_base_url: str
     ollama_base_url: str = "http://127.0.0.1:11434"
+    opencode_bin: str = ""  # "" = find opencode on PATH or in the opencode desktop app folder
     mqtt_host: str = "127.0.0.1"
     mqtt_port: int = 1883
     mqtt_username: str = ""

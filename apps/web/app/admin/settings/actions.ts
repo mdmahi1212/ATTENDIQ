@@ -103,9 +103,12 @@ export async function saveAiReview(_prev: ActionState, form: FormData): Promise<
   } catch {
     return { ok: false, message: "You are not allowed to do that." };
   }
+  const engine = String(form.get("engine") ?? "");
+  const [provider, ...rest] = engine === "custom" ? ["opencode", String(form.get("custom_model") ?? "").trim()] : engine.split("|");
   const parsed = aiReviewSchema.safeParse({
     mode: form.get("mode"),
-    model: form.get("model"),
+    provider,
+    model: rest.join("|"),
     live_checks: form.get("live_checks") === "on",
     auto_apply_min_confidence: Number(form.get("auto_apply_min_confidence")),
   });

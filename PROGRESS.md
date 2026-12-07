@@ -397,4 +397,4 @@ repo-root `.env` with `SUPABASE_DB_URL` does not exist yet. It was syntax-checke
   Migrations 20261207120000 (provider column) + 20261207130000 (retry order), applied. Measured: all 13 jobs complete;
   qwen2.5:3b 10-15 s per class on the GPU; opencode/big-pickle 10-60 s. On the 8/8 class 3f133dc4 big-pickle went from
   2 wrong proposals to 1 (jidan looks back in at the door and is recognised in the room after the unnamed exits).
-  Edge 122 tests, web 169 unit + e2e ai-settings.spec.ts.
+  Edge 123 tests, web 169 unit + e2e ai-settings.spec.ts.

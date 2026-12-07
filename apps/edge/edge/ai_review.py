@@ -311,11 +311,13 @@ LOCK = Path(__file__).resolve().parent.parent / "data" / "ai_review_worker.pid"
 
 
 def standalone_worker_running() -> bool:
-    try:
-        import psutil
+    import psutil
 
-        return psutil.pid_exists(int(LOCK.read_text(encoding="utf-8").strip()))
-    except (OSError, ValueError):
+    try:
+
+        proc = psutil.Process(int(LOCK.read_text(encoding="utf-8").strip()))
+        return "edge.ai_review" in " ".join(proc.cmdline())  # Windows reuses PIDs: a stale file must not count
+    except (OSError, ValueError, psutil.Error):
         return False
 
 

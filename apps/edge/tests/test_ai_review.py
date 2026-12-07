@@ -138,3 +138,15 @@ def test_presence_summary_uses_face_and_body_sightings() -> None:
     assert presence_summary(events) == [
         {"student_id": "s1", "first_seen": "2026-12-05T14:50:00Z", "last_seen": "2026-12-05T14:55:00Z", "sightings": 2},
     ]
+
+
+def test_stale_worker_pid_file_does_not_count(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import os
+
+    from edge import ai_review
+
+    lock = tmp_path / "ai_review_worker.pid"
+    monkeypatch.setattr(ai_review, "LOCK", lock)
+    assert not ai_review.standalone_worker_running()
+    lock.write_text(str(os.getpid()), encoding="utf-8")  # a live process that is not the worker (pytest)
+    assert not ai_review.standalone_worker_running()

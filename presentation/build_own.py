@@ -386,7 +386,8 @@ def s_results(prs) -> None:
     card(s, rx, 3.98, rw, 2.44, "Who did what", [
         b("Tushar: ", "Cisco 7-layer architecture; edge AI (face recognition, YOLO counting, BoT-SORT exit "
                       "tracking); MQTT ingest + offline outbox; FastAPI face service; Supabase schema, RLS + SQL "
-                      "rule engine; local Qwen AI review; live AI view; simulator + tests; documentary video"),
+                      "rule engine; Next.js API routes (edge events, verify, enroll) + live professor dashboard and "
+                      "class report; local Qwen AI review; live AI view; simulator + tests; documentary video"),
         b("Fahimur: ", "project idea; Next.js admin, professor + student portals; PWA + Web Push; login + appeals; "
                        "MediaPipe liveness + face enrollment; room QR, GPS + seat tap; ESP32 door LED; camera setup + "
                        "demo class recording; ground-truth checks; slides"),

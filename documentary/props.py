@@ -122,7 +122,7 @@ def floorplan(w: int, h: int, seed: int) -> tuple[np.ndarray, dict[str, tuple[fl
     rx0, ry0, rx1, ry1 = m, m + 60, w - m, h - m
     d.text((m, 24), "ROOM 304  ·  PLAN", font=TYPE(30), fill=navy)
     d.rectangle((rx0, ry0, rx1, ry1), outline=navy, width=7)
-    door_y0, door_y1 = ry1 - 260, ry1 - 120
+    door_y0, door_y1 = ry0 + 40, ry0 + 180  # the door is in the front corner, beside the board (user, 2026-12-12)
     d.line((rx0, door_y0, rx0, door_y1), fill=(226, 222, 204, 255), width=11)
     d.arc((rx0 - 140, door_y0 - 140 + 140, rx0 + 140, door_y1 + 0 + 140 - 0), 270, 360, fill=navy, width=3)
     d.text((rx0 + 14, door_y1 + 10), "DOOR", font=TYPE(26), fill=navy)
@@ -397,6 +397,19 @@ def cctv(w: int) -> np.ndarray:
     d.ellipse((w * 0.06, h * 0.23, w * 0.11, h * 0.31), fill=(200, 220, 255, 255))
     d.text((w * 0.55, h * 0.32), "4K · 30x ZOOM", font=font("segoeuib.ttf", int(w * 0.065)), fill=(70, 70, 76, 255), anchor="mm")
     return pm(shadow(np.array(im), off=(6, 10), blur=10, op=0.45))
+
+
+def fov(length: int, spread: float, color: tuple[int, int, int] = (230, 70, 50)) -> np.ndarray:
+    """A camera's field of view seen from above: a soft wedge pointing right, apex at the sprite centre."""
+    im = Image.new("RGBA", (2 * length, 2 * length), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = length
+    a = math.radians(spread / 2)
+    tip = [(c, c), (c + length * math.cos(a), c - length * math.sin(a)), (c + length * math.cos(a), c + length * math.sin(a))]
+    d.polygon(tip, fill=(*color, 70))
+    d.line([tip[0], tip[1]], fill=(*color, 200), width=3)
+    d.line([tip[0], tip[2]], fill=(*color, 200), width=3)
+    return pm(np.array(im))
 
 
 def door_light(w: int, color: tuple[int, int, int] | None) -> np.ndarray:

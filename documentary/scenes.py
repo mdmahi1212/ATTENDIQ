@@ -154,24 +154,34 @@ def s_phones(T: float) -> Scene:
     def tb(p: tuple[float, float]) -> tuple[float, float]:
         return c[0] + p[0] - fw / 2, c[1] + p[1] - fh / 2
     door, front, lap = tb(pts["door"]), tb(pts["front"]), tb(pts["laptop"])
-    c1 = (door[0] + 150, door[1] - 60)
-    c2 = (front[0] + 40, front[1] + 110)
-    lp = (lap[0] - 150, lap[1] - 60)
+    # The door is in the front corner. Camera 1: inside, along the front wall, aimed straight at the doorway (faces of
+    # people walking in). Camera 2: at the front, looking over the seats. (User corrections 2026-12-12.)
+    c1, a1 = (door[0] + 230, door[1]), 0   # the cctv sprite's lens points left: at the door
+    c2, a2 = (front[0], front[1] + 40), 90  # +90 deg turns the lens down into the room
+    lp = (1790, 900)  # the edge laptop sits outside the plan, so it never covers a camera's view
+
+    def lens(cxy: tuple[float, float], rot: float) -> tuple[float, float]:
+        dx, dy = -0.4 * 230, -0.18 * 230 * 0.75  # lens offset from the sprite centre before rotation
+        r = math.radians(rot)
+        return cxy[0] + dx * math.cos(r) + dy * math.sin(r), cxy[1] - dx * math.sin(r) + dy * math.cos(r)
+    l1, l2 = lens(c1, a1), lens(c2, a2)
     els = [
         Spr(fp, *c, 0.0, "none"),
         file_tag(1, "THE SETUP"),
         Spr(stamp("HIGH-RES  ·  OPTICAL ZOOM", RED, 48, 304), 1100, 105, w("optical") - 0.1, "stamp", rot=-3),
-        Spr(P.cctv(230), *c1, w("door") - 0.2, "drop", rot=-8),
-        Spr(tag("CAMERA 1 · DOOR", 301, 26), c1[0] + 10, c1[1] - 130, w("door"), "fade", rot=-3),
-        Spr(P.cctv(230), *c2, w("room") - 0.2, "drop", rot=6),
-        Spr(tag("CAMERA 2 · ROOM", 302, 26), c2[0] + 270, c2[1] - 20, w("room"), "fade", rot=2),
+        Spr(P.fov(190, 50), *l1, w("door") + 0.1, "fade", rot=180 + a1, dur=0.6),
+        Spr(P.cctv(230), *c1, w("door") - 0.2, "drop", rot=a1),
+        Spr(tag("CAMERA 1 · FACING THE DOOR", 301, 26), c1[0] - 60, c1[1] + 330, w("door"), "fade", rot=-2),
+        Spr(P.fov(640, 72, (60, 110, 200)), *l2, w("room") + 0.1, "fade", rot=180 + a2, dur=0.6),
+        Spr(P.cctv(230), *c2, w("room") - 0.2, "drop", rot=a2),
+        Spr(tag("CAMERA 2 · FRONT, FACING THE ROOM", 302, 26), c2[0] + 300, c2[1] - 30, w("room"), "fade", rot=2),
         Spr(P.phone(130, still("lgate", 1)), 1800, 470, w("phones") - 0.3, "drop", rot=-8),
         Spr(P.phone(130, still("room", 40)), 1950, 500, w("phones") - 0.1, "drop", rot=7),
-        Spr(tag("OUR TEST RIG: 2 PHONES", 305, 26), 1880, 780, w("played"), "fade", rot=-3),
+        Spr(tag("OUR TEST RIG: 2 PHONES", 305, 26), 1880, 680, w("played"), "fade", rot=-3),
         Spr(P.laptop(330, still("lroom", 32)), *lp, w("laptop"), "drop", rot=-3),
-        Str([(c1[0] + 60, c1[1]), (lp[0] - 80, lp[1])], w("between") - 0.2, 0.7),
-        Str([(c2[0], c2[1] + 50), (lp[0], lp[1] - 70)], w("between"), 0.7),
-        Spr(tag("EDGE LAPTOP · GPU AI", 303, 26), lp[0] + 20, lp[1] - 170, w("runs"), "fade", rot=-2),
+        Str([(c1[0] + 70, c1[1] + 10), (lp[0] - 150, lp[1] + 20)], w("between") - 0.2, 0.7),
+        Str([(c2[0] + 40, c2[1] - 40), (lp[0] - 60, lp[1] - 90)], w("between"), 0.7, sag=0.12),
+        Spr(tag("EDGE LAPTOP · GPU AI", 303, 26), lp[0] + 10, lp[1] + 150, w("runs"), "fade", rot=-2),
         Glow(lp[0], lp[1], 260, w("AI") - 0.2),
     ]
     return Scene("phones", base, els, T, (1.0, 1.06), (1056, 594), (1080, 620))

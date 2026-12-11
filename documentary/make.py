@@ -33,16 +33,42 @@ NO_CAPS_AFTER = {"result": "AttendIQ"}  # the title card says it
 
 TARGET_S = 90.0  # the short cut is exactly 1:30 (user decision 2026-12-11)
 HOLD_S = 1.6
+DEMO = D / "assets" / "live_demo.mp4"  # the recorded live demo class, played as a scene (user request 2026-12-12)
+
+
+def demo_len() -> float:
+    cap = cv2.VideoCapture(str(DEMO))
+    n, fps = cap.get(cv2.CAP_PROP_FRAME_COUNT), cap.get(cv2.CAP_PROP_FPS)
+    cap.release()
+    return n / fps
+
+
+class DemoScene:
+    """The live demo clip: real footage instead of a collage. Its intro line is spoken over its first seconds."""
+    sid, els = "demo", []
+
+    def frames(self, n: int):
+        cap = cv2.VideoCapture(str(DEMO))
+        last = np.zeros((H, W, 3), np.uint8)
+        for _ in range(n):
+            ok, fr = cap.read()
+            if ok:
+                last = cv2.cvtColor(cv2.resize(fr, (W, H), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
+            yield last
+        cap.release()
 
 
 def durations() -> list[float]:
     if SHORT:
         # Spread the time left after the voice evenly as breathing room after each scene, to land on exactly 1:30.
-        base = sum(voice_len(s) for s, _ in SCENES) + LEAD * len(SCENES) + HOLD_S
-        tail = (TARGET_S - base) / len(SCENES)
+        # The demo clip runs at its own length (no extra gap); the other scenes share what is left.
+        talk = [s for s, _ in SCENES if s != "demo"]
+        clip = demo_len() if len(talk) < len(SCENES) else 0.0
+        base = sum(voice_len(s) for s in talk) + LEAD * len(talk) + clip + HOLD_S
+        tail = (TARGET_S - base) / len(talk)
         if tail < 0.6:  # less breathing room than this felt rushed (2026-12-12)
             raise SystemExit(f"narration too long for {TARGET_S:.0f}s: {base:.1f}s before gaps (shorten or speed up)")
-        d = [voice_len(s) + LEAD + tail for s, _ in SCENES]
+        d = [clip if s == "demo" else voice_len(s) + LEAD + tail for s, _ in SCENES]
         d[-1] += HOLD_S
         return d
     d = [voice_len(s) + LEAD + TAIL for s, _ in SCENES]
@@ -140,9 +166,11 @@ def main() -> None:
     starts = list(np.cumsum([0.0, *durs[:-1]]))
     total = sum(durs)
     print(f"total {total:.1f}s")
-    scenes = [BUILD[sid](T) for (sid, _), T in zip(SCENES, durs)]
+    scenes = [DemoScene() if sid == "demo" else BUILD[sid](T) for (sid, _), T in zip(SCENES, durs)]
     if SHORT:  # same camera move in half the time looked rushed: halve it
         for sc in scenes:
+            if isinstance(sc, DemoScene):
+                continue
             sc.z = (sc.z[0], sc.z[0] + (sc.z[1] - sc.z[0]) * 0.5)
             sc.c1 = ((sc.c0[0] + sc.c1[0]) / 2, (sc.c0[1] + sc.c1[1]) / 2)
     caps = captions(starts)
@@ -156,7 +184,8 @@ def main() -> None:
     nfr = int(round(total * FPS))
     for k, sc in enumerate(scenes):
         last = None
-        for i, fr in enumerate(render_scene(sc)):
+        src = sc.frames(int(round(durs[k] * FPS))) if isinstance(sc, DemoScene) else render_scene(sc)
+        for i, fr in enumerate(src):
             if gf >= nfr:
                 break
             t = gf / FPS

@@ -37,26 +37,23 @@ SCENES = [
                "AttendIQ. Attendance that asks for proof."),
 ]
 
-# 1:30 cut (user decisions 2026-12-11/12): every scene stays, in flowing sentences; the leave-early and anti-cheating
-# cases are kept in full; the architecture is only named over its finished 7-layer picture. Build: $env:DOC_CUT='short'; python tts.py; python make.py  -> AttendIQ_documentary_90s.mp4
+# 1:30 cut (user decisions 2026-12-11/12): ~1 min of documentary, then the recorded live demo class (28 s,
+# presentation/"demo class video final.mp4" -> assets/live_demo.mp4, user request 2026-12-12), then the result card.
+# Zoom, room and pipeline are dropped: the live demo shows them for real. The whole video stays <= 1:30.
+# Build: $env:DOC_CUT='short'; python tts.py; python make.py  -> AttendIQ_documentary_90s.mp4
 SCENES_SHORT = [
-    ("hook", "Attendance apps check Bluetooth and location. But a phone is not a person."),
+    ("hook", "Attendance apps check your phone. But a phone is not a person."),
     ("question", "So what if the classroom itself could prove it?"),
     ("phones", "Two optical-zoom cameras watch the door and the room. A laptop runs the AI."),
     ("architecture", "This is our seven-layer Cisco IoT architecture."),
     ("door", "At the door, a face must be real, and two models must agree."),
-    ("zoom", "Back-row faces are tiny, so it zooms into every head."),
-    ("room", "Every five seconds, the room camera checks again."),
     ("cloud", "No video leaves the room, only small events, even offline."),
     ("verify", "If the count doesn't match, students verify by face, then tap their seat."),
-    ("exit", "If someone leaves early, the camera follows their body, even with the face turned away. "
-             "Then it waits, and looks again. Seen again means still here."),
-    ("verdict", "Gone with proof means absent. Otherwise, the professor decides."),
-    ("cheating", "Cheating? A photo fails the anti-spoof check. A friend's phone is refused. A screenshot of the room "
-                 "code expires in twenty seconds. And an empty seat fails, because the camera sees nobody there."),
+    ("exit", "If someone leaves early, the camera follows their body. Gone with proof means absent."),
+    ("cheating", "A photo fails the anti-spoof check. A friend's phone is refused. An empty seat fails."),
     ("trust", "Every change is logged, and the AI only recommends. People decide."),
-    ("pipeline", "From arrival to the final report, every step is checked."),
-    ("result", "Our live test: eight students, eight correct. AttendIQ. Attendance that asks for proof."),
+    ("demo", "Here is our live demo class."),
+    ("result", "Eight students, eight correct. AttendIQ. Attendance that asks for proof."),
 ]
 
 SCENES_LONG = SCENES

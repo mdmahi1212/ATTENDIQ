@@ -1,3 +1,16 @@
+# Final presentation
+
+4 slides in our own style (`build_own.py`; the course template is only the reference for what to cover):
+intro + team/problem, how it works (architecture, 7 layers, 6 steps), demo video + key facts, results and lessons.
+
+Build: `python presentation/build_own.py AttendIQ_final_presentation_v5.pptx` (embeds `documentary/AttendIQ_documentary_90s.mp4`;
+rebuild the video first if it changed). Inputs: `build/architecture.png` (from `architecture.html`), `build/shots/liveview.png`,
+`build/own/{logo,qr_portal,report_top,admin_crop}.png`. Still to fill: Fahimur Rahman's student ID.
+
+Older template-based builder: `build_deck.py`.
+
+---
+
 # Final presentation (course template, 5 slides)
 
 `AttendIQ_final_presentation.pptx` (not in git: 77 MB with the 1:30 documentary embedded).

@@ -32,15 +32,16 @@ NO_CAPS_AFTER = {"result": "AttendIQ"}  # the title card says it
 
 
 TARGET_S = 90.0  # the short cut is exactly 1:30 (user decision 2026-12-11)
-HOLD_S = 1.6
+HOLD_S = 1.2
 DEMO = D / "assets" / "live_demo.mp4"  # the recorded live demo class, played as a scene (user request 2026-12-12)
+DEMO_SPEED = 1.3  # silent screen recording: played faster so the whole documentary fits next to it
 
 
 def demo_len() -> float:
     cap = cv2.VideoCapture(str(DEMO))
     n, fps = cap.get(cv2.CAP_PROP_FRAME_COUNT), cap.get(cv2.CAP_PROP_FPS)
     cap.release()
-    return n / fps
+    return n / fps / DEMO_SPEED
 
 
 class DemoScene:
@@ -50,8 +51,13 @@ class DemoScene:
     def frames(self, n: int):
         cap = cv2.VideoCapture(str(DEMO))
         last = np.zeros((H, W, 3), np.uint8)
-        for _ in range(n):
-            ok, fr = cap.read()
+        pos = -1
+        for i in range(n):
+            want = int(i * DEMO_SPEED)
+            ok = True
+            while pos < want and ok:
+                ok, fr = cap.read()
+                pos += 1
             if ok:
                 last = cv2.cvtColor(cv2.resize(fr, (W, H), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
             yield last
@@ -66,7 +72,7 @@ def durations() -> list[float]:
         clip = demo_len() if len(talk) < len(SCENES) else 0.0
         base = sum(voice_len(s) for s in talk) + LEAD * len(talk) + clip + HOLD_S
         tail = (TARGET_S - base) / len(talk)
-        if tail < 0.6:  # less breathing room than this felt rushed (2026-12-12)
+        if tail < 0.3:  # pauses shorter than this run the sentences together (2026-12-12)
             raise SystemExit(f"narration too long for {TARGET_S:.0f}s: {base:.1f}s before gaps (shorten or speed up)")
         d = [clip if s == "demo" else voice_len(s) + LEAD + tail for s, _ in SCENES]
         d[-1] += HOLD_S

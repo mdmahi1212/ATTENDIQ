@@ -13,7 +13,8 @@ OUT = Path(__file__).parent / ("voice_short" if SHORT else "voice")
 OUT.mkdir(exist_ok=True)
 # Both cuts: the original Andrew voice at its natural speed. (The newer multilingual model sped up with atempo
 # sounded distorted to the team, 2026-12-12: never time-stretch the voice.)
-VOICE, RATE, PITCH = "en-US-AndrewNeural", "-2%", "-8Hz"
+# The 1:30 cut with the live demo needs a faster read: the voice itself speaks faster (still no time-stretch).
+VOICE, RATE, PITCH = "en-US-AndrewNeural", ("+20%" if SHORT else "-2%"), "-8Hz"
 
 
 async def one(sid: str, text: str) -> None:

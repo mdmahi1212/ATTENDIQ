@@ -16,7 +16,7 @@ import props as P
 D = Path(__file__).parent
 SHORT = __import__("os").environ.get("DOC_CUT") == "short"
 VOICE = D / ("voice_short" if SHORT else "voice")  # the 1:30 cut is read by the two team voices
-LEAD, TAIL = (0.4, 0.6) if SHORT else (0.45, 0.6)
+LEAD, TAIL = (0.25, 0.6) if SHORT else (0.45, 0.6)  # short cut: shorter lead-in (2026-12-12)
 SCR = D / "assets"
 VID = {"door": str(D.parent / "demo/videos/door.mp4"), "room": str(D.parent / "demo/videos/room.MOV"),
        "lgate": str(SCR / "live_gate.mp4"), "lroom": str(SCR / "live_inside.mp4")}

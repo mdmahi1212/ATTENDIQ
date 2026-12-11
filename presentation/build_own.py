@@ -284,10 +284,24 @@ def s_how(prs) -> None:
 
 
 # ----------------------------------------------------------------- slide 3: demo + key facts
+MODELS = (  # every model in the system (apps/edge, apps/face-api, apps/web) + the coding assistant
+    ("SCRFD det_10g", "face detection (InsightFace)"),
+    ("ArcFace w600k_r50", "face ID, model 1 (buffalo_l)"),
+    ("glintr100 (antelopev2)", "face ID, model 2: both must agree"),
+    ("InsightFace liveness.onnx", "photo / screen anti-spoof"),
+    ("YOLO11x (YOLOv8n fallback)", "person detection + count"),
+    ("BoT-SORT + ReID", "body tracks: who walks out"),
+    ("MediaPipe Face Landmarker", "phone liveness: blink, turn"),
+    ("Qwen 2.5 3B · Ollama", "AI review agent (Qwen 3.5 9B tested)"),
+    ("Claude Code", "coding assistant: helped build it"),
+    ("Microsoft Andrew voice", "narration of our demo video"),
+)
+
+
 def s_demo(prs) -> None:
     s = prs.slides.add_slide(prs.slide_layouts[6])
     chrome(s, 3, "DEMO", "Live demo and key facts")
-    vx, vy, vw = 0.6, 1.5, 7.35
+    vx, vy, vw = 0.6, 1.5, 6.45
     vh = vw * 9 / 16
     poster = OWN / "poster.jpg"
     m, sec = DEMO_AT.split(":")
@@ -300,34 +314,43 @@ def s_demo(prs) -> None:
     for v in s._element.iter("{http://schemas.openxmlformats.org/presentationml/2006/main}video"):
         v.set("fullScrn", "1")  # Playback > Play Full Screen
     text(s, vx, vy + vh + 0.1, vw, 0.3, [[("▶ Demo video, 1:30  ", {"bold": True, "color": INDIGO}),
-                                         (f"click to play full screen · Esc returns · live demo class from {DEMO_AT}",
-                                          {"color": MUTED})]], size=11.5)
-    ty, gap = vy + vh + 0.5, 0.12
+                                         (f"click: full screen · Esc returns · live demo from {DEMO_AT}",
+                                          {"color": MUTED})]], size=11)
+    ty, gap = vy + vh + 0.55, 0.1
     tw = (vw - 4 * gap) / 5
+    th = 6.95 - ty
     for i, (at, what) in enumerate(TIMELINE):
         x = vx + i * (tw + gap)
         live = at == DEMO_AT
-        box(s, x, ty, tw, 0.82, fill=INDIGO if live else TINT, line=None, radius=0.1)
-        text(s, x + 0.12, ty + 0.08, tw - 0.24, 0.25, at, size=11, bold=True, color=CARD if live else INDIGO)
-        text(s, x + 0.12, ty + 0.34, tw - 0.24, 0.45, what, size=10, color=CARD if live else INK)
-    card(s, 8.2, 1.5, 4.53, 5.45, "Key facts", [
+        box(s, x, ty, tw, th, fill=INDIGO if live else TINT, line=None, radius=0.1)
+        text(s, x + 0.1, ty + 0.1, tw - 0.2, 0.25, at, size=11, bold=True, color=CARD if live else INDIGO)
+        text(s, x + 0.1, ty + 0.38, tw - 0.2, th - 0.42, what, size=10, color=CARD if live else INK)
+    kx, kw = vx + vw + 0.3, 12.73 - (vx + vw + 0.3)
+    card(s, kx, 1.5, kw, 2.55, "Key facts", [
         b("Dataset: ", "our own: 8 enrolled students' faces (512-d vectors), a recorded 7-min two-camera class, "
-                       "and a 30-student simulator"),
-        b("AI agent in our system: ", "Qwen 2.5 3B, run locally with Ollama on the laptop GPU. After each class it "
-                                      "reads the event log and the rule engine's result, writes a summary for the "
-                                      "professor and admin, and flags doubtful students with a suggested fix and a "
-                                      "confidence score."),
-        b("Agent tools: ", "read-only: event log in, suggestions out. It can apply fixes by itself (auto-apply, "
-                           "confidence ≥ 0.98), but we keep that off: a small model still makes mistakes."),
-        b("When a human decides: ", "every attendance change, needs-review cases and appeals; each one is in the "
-                                    "audit log"),
-        b("Built with: ", "Claude Code helped us write code and tests and debug; we reviewed and tested every "
-                          "change"),
-    ], size=11, spacing=6, ico="Bot")
+                       "a 30-student simulator"),
+        b("AI agent: ", "Qwen 2.5 3B on the laptop GPU. After class it reads the event log, writes a summary for "
+                        "the professor and admin, and flags doubtful students with a suggested fix and confidence."),
+        b("Agent tools: ", "read-only. It could apply fixes itself (auto-apply ≥ 0.98), but that is off: a small "
+                           "model still makes mistakes."),
+        b("When a human decides: ", "every attendance change, needs-review cases, appeals (audit log)"),
+    ], size=10.5, spacing=4, ico="Bot")
+    my = 4.2
+    box(s, kx, my, kw, 6.95 - my)
+    icon(s, "Cpu", kx + 0.24, my + 0.16, d=0.42)
+    text(s, kx + 0.78, my + 0.22, kw - 1.0, 0.35, "AI models we use", size=15, bold=True)
+    cols, rows = 2, (len(MODELS) + 1) // 2
+    cw = (kw - 0.56 - 0.2) / cols
+    rh = (6.95 - my - 0.75 - 0.1) / rows
+    for i, (name, role) in enumerate(MODELS):
+        c, r = i // rows, i % rows
+        x, y = kx + 0.28 + c * (cw + 0.2), my + 0.72 + r * rh
+        text(s, x, y, cw, rh, [[(name, {"bold": True, "size": 10})], [(role, {"color": MUTED, "size": 9.5})]])
     notes(s, f"1:00-2:35, the video plays full screen. It shows the idea, then from {DEMO_AT} our live demo class: "
              "the live AI view, the professor dashboard and the final result. Key facts: our own data; the local Qwen "
              "agent writes a summary and suggests fixes; it could apply them itself, but we keep that off because a "
-             "small model still makes mistakes, so a person decides. Claude Code helped us build the project.")
+             "small model still makes mistakes, so a person decides. Bottom right: every AI model in the system, and "
+             "Claude Code, which helped us build it.")
 
 
 # ----------------------------------------------------------------- slide 4: results and lessons

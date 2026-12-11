@@ -4,7 +4,7 @@
 team + problem, how it works (template pipeline with icons, architecture, Cisco 7 layers), demo video + key facts,
 results and lessons.
 
-Build: `python presentation/build_own.py AttendIQ_final_presentation_v8.pptx` (embeds `documentary/AttendIQ_documentary_90s.mp4`;
+Build: `python presentation/build_own.py AttendIQ_final_presentation_v9.pptx` (embeds `documentary/AttendIQ_documentary_90s.mp4`;
 rebuild the video first if it changed). Inputs: `build/architecture.png` (from `architecture.html`), `build/shots/liveview.png`,
 `build/own/{logo,qr_portal}.png`, `build/own/icons/*.png` (lucide icons rendered with apps/web's lucide-react + sharp). Still to fill: Fahimur Rahman's student ID.
 

@@ -16,7 +16,7 @@ import props as P
 D = Path(__file__).parent
 SHORT = __import__("os").environ.get("DOC_CUT") == "short"
 VOICE = D / ("voice_short" if SHORT else "voice")  # the 1:30 cut is read by the two team voices
-LEAD, TAIL = (0.25, 0.35) if SHORT else (0.45, 0.6)
+LEAD, TAIL = (0.4, 0.6) if SHORT else (0.45, 0.6)
 SCR = D / "assets"
 VID = {"door": str(D.parent / "demo/videos/door.mp4"), "room": str(D.parent / "demo/videos/room.MOV"),
        "lgate": str(SCR / "live_gate.mp4"), "lroom": str(SCR / "live_inside.mp4")}
@@ -377,6 +377,16 @@ def s_architecture(T: float) -> Scene:
             d -= sl
         return route[-1]
     els += [Spr(P.envelope(84), 0, 0, ts[-1] + 0.6 + k * 1.1, "fade", dur=0.2, path=along) for k in range(3)]
+    if SHORT:
+        # The 1:30 cut only names the architecture: its finished picture, still, no build-up (user decision 2026-12-12).
+        els = [e for e in els if not (isinstance(e, Spr) and e.path)]
+        for e in els:
+            e.t0 = 0.0
+            if isinstance(e, Spr):
+                e.anim, e.dur = "none", 0.0
+            else:
+                e.dur = 1e-3
+        return Scene("architecture", base, els, T, (1.0, 1.0), (1056, 594), (1056, 594))
     return Scene("architecture", base, els, T, (1.0, 1.05), (1056, 594), (1056, 570))
 
 

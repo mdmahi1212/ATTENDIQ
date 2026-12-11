@@ -22,7 +22,7 @@ D = Path(__file__).parent
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 SR = 44100
 HOLD = 3.0
-XF = 8  # frames of cross-dissolve between scenes
+XF = 15 if SHORT else 8  # frames of cross-dissolve between scenes (the 1:30 cut felt rushed with hard-ish cuts)
 CAP_Y = 880
 KEYS = {"roll", "proxies", "classroom", "prove", "phones", "door", "room", "laptop", "face", "photo", "models",
         "present", "late", "five", "timeline", "video", "mqtt", "cloud", "rule", "liveness", "code", "waits",
@@ -40,7 +40,7 @@ def durations() -> list[float]:
         # Spread the time left after the voice evenly as breathing room after each scene, to land on exactly 1:30.
         base = sum(voice_len(s) for s, _ in SCENES) + LEAD * len(SCENES) + HOLD_S
         tail = (TARGET_S - base) / len(SCENES)
-        if tail < 0.2:
+        if tail < 0.6:  # less breathing room than this felt rushed (2026-12-12)
             raise SystemExit(f"narration too long for {TARGET_S:.0f}s: {base:.1f}s before gaps (shorten or speed up)")
         d = [voice_len(s) + LEAD + tail for s, _ in SCENES]
         d[-1] += HOLD_S
@@ -120,10 +120,14 @@ def mix_audio(starts: list[float], total: float, sfx: Path) -> Path:
     m, s = len(SCENES), len(SCENES) + 1
     ins += ["-i", str(D / "music.wav"), "-i", str(sfx)]
     fc.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0,apad=whole_dur={total:.3f},asplit=2[vx1][vx2]")
-    fc.append(f"[{m}:a]atrim=0:{total:.3f},volume=0.30[mus]")
-    fc.append("[mus][vx2]sidechaincompress=threshold=0.03:ratio=6:attack=80:release=900[duck]")
-    fc.append(f"[{s}:a]aformat=channel_layouts=stereo,aresample={SR}[fx]")
-    fc.append(f"[vx1][duck][fx]amix=inputs=3:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11,atrim=0:{total:.3f}[aout]")
+    # 1:30 cut: the music was fighting the voice (2026-12-12) - a third of the level, ducked harder, softer effects.
+    mus_vol, duck, fx_vol = (0.11, "threshold=0.02:ratio=12:attack=40:release=700", 0.45) if SHORT else \
+        (0.30, "threshold=0.03:ratio=6:attack=80:release=900", 1.0)
+    fc.append(f"[{m}:a]atrim=0:{total:.3f},volume={mus_vol}[mus]")
+    fc.append(f"[mus][vx2]sidechaincompress={duck}[duck]")
+    fc.append(f"[{s}:a]aformat=channel_layouts=stereo,aresample={SR},volume={fx_vol}[fx]")
+    fc.append(f"[vx1][duck][fx]amix=inputs=3:normalize=0,loudnorm=I=-16:TP=-2:LRA=11,aresample=48000,"
+              f"atrim=0:{total:.3f}[aout]")
     g = D / "audio_graph.txt"
     g.write_text(";\n".join(fc), encoding="utf-8")
     out = D / "audio.m4a"
@@ -137,6 +141,10 @@ def main() -> None:
     total = sum(durs)
     print(f"total {total:.1f}s")
     scenes = [BUILD[sid](T) for (sid, _), T in zip(SCENES, durs)]
+    if SHORT:  # same camera move in half the time looked rushed: halve it
+        for sc in scenes:
+            sc.z = (sc.z[0], sc.z[0] + (sc.z[1] - sc.z[0]) * 0.5)
+            sc.c1 = ((sc.c0[0] + sc.c1[0]) / 2, (sc.c0[1] + sc.c1[1]) / 2)
     caps = captions(starts)
     vid = D / "video_noaudio.mp4"
     enc = subprocess.Popen([FF, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",

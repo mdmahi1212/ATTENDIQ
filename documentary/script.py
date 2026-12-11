@@ -37,25 +37,25 @@ SCENES = [
                "AttendIQ. Attendance that asks for proof."),
 ]
 
-# 1:30 cut (user decision 2026-12-11): every scene stays, in flowing sentences; the leave-early and anti-cheating
-# cases are kept in full. Build: $env:DOC_CUT='short'; python tts.py; python make.py  -> AttendIQ_documentary_90s.mp4
+# 1:30 cut (user decisions 2026-12-11/12): every scene stays, in flowing sentences; the leave-early and anti-cheating
+# cases are kept in full; the architecture is only named over its finished 7-layer picture. Build: $env:DOC_CUT='short'; python tts.py; python make.py  -> AttendIQ_documentary_90s.mp4
 SCENES_SHORT = [
     ("hook", "Attendance apps check Bluetooth and location. But a phone is not a person."),
-    ("question", "What if the classroom could take attendance, and prove it?"),
+    ("question", "So what if the classroom itself could prove it?"),
     ("phones", "Two optical-zoom cameras watch the door and the room. A laptop runs the AI."),
-    ("architecture", "Seven layers: cameras sense, MQTT connects, the edge AI thinks, the cloud decides."),
+    ("architecture", "This is our seven-layer Cisco IoT architecture."),
     ("door", "At the door, a face must be real, and two models must agree."),
     ("zoom", "Back-row faces are tiny, so it zooms into every head."),
-    ("room", "Every five seconds, the room camera checks again, marking anyone the door missed."),
+    ("room", "Every five seconds, the room camera checks again."),
     ("cloud", "No video leaves the room, only small events, even offline."),
     ("verify", "If the count doesn't match, students verify by face, then tap their seat."),
     ("exit", "If someone leaves early, the camera follows their body, even with the face turned away. "
              "Then it waits, and looks again. Seen again means still here."),
-    ("verdict", "Gone with proof means absent. Without proof, the professor decides."),
+    ("verdict", "Gone with proof means absent. Otherwise, the professor decides."),
     ("cheating", "Cheating? A photo fails the anti-spoof check. A friend's phone is refused. A screenshot of the room "
                  "code expires in twenty seconds. And an empty seat fails, because the camera sees nobody there."),
     ("trust", "Every change is logged, and the AI only recommends. People decide."),
-    ("pipeline", "One class: the door marks arrivals, the room keeps checking, then the report."),
+    ("pipeline", "From arrival to the final report, every step is checked."),
     ("result", "Our live test: eight students, eight correct. AttendIQ. Attendance that asks for proof."),
 ]
 

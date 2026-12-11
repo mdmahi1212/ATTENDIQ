@@ -34,7 +34,7 @@ NO_CAPS_AFTER = {"result": "AttendIQ"}  # the title card says it
 TARGET_S = 90.0  # the short cut is exactly 1:30 (user decision 2026-12-11)
 HOLD_S = 1.2
 DEMO = D / "assets" / "live_demo.mp4"  # the recorded live demo class, played as a scene (user request 2026-12-12)
-DEMO_SPEED = 1.3  # silent screen recording: played faster so the whole documentary fits next to it
+DEMO_SPEED = 1.4  # silent screen recording: played faster so the whole documentary fits next to it
 
 
 def demo_len() -> float:

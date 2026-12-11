@@ -14,7 +14,7 @@ OUT.mkdir(exist_ok=True)
 # Both cuts: the original Andrew voice at its natural speed. (The newer multilingual model sped up with atempo
 # sounded distorted to the team, 2026-12-12: never time-stretch the voice.)
 # The 1:30 cut with the live demo needs a faster read: the voice itself speaks faster (still no time-stretch).
-VOICE, RATE, PITCH = "en-US-AndrewNeural", ("+20%" if SHORT else "-2%"), "-8Hz"
+VOICE, RATE, PITCH = "en-US-AndrewNeural", ("+6%" if SHORT else "-2%"), "-8Hz"
 
 
 async def one(sid: str, text: str) -> None:

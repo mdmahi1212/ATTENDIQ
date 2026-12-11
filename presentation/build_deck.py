@@ -23,6 +23,20 @@ OUT = HERE / "AttendIQ_final_presentation.pptx"
 DARK, BODY, LABEL, MUTED = RGBColor(0x1F, 0x2A, 0x37), RGBColor(0x3A, 0x46, 0x51), RGBColor(0x1F, 0x4E, 0x5A), \
     RGBColor(0x5B, 0x66, 0x70)
 TITLE = "AttendIQ"
+# (name, student id, short part) - the student id in [brackets] is still to be filled in by the team
+MEMBERS = (("Mohammad Mahi Imran Tushar", "24013610", "edge AI, IoT messaging, cloud backend"),
+           ("Fahimur Rahman", "[Student ID]", "web portals, testing + demo class, video + slides"))
+# Contribution table (draft split, user request 2026-12-12: the team corrects it): area, what, Mahi %, Fahim %
+CONTRIB = (
+    ("Idea + Cisco 7-layer design", "problem, requirements, architecture, attendance rules", 50, 50),
+    ("Sensing + edge AI", "phone cameras, face recognition, YOLO11x counting, body tracking, anti-spoof", 70, 30),
+    ("IoT messaging", "MQTT (Mosquitto), ingest worker, offline outbox, device keys", 70, 30),
+    ("Cloud backend", "Supabase schema + RLS, SQL rule engine, face API, web push", 60, 40),
+    ("Web portals", "admin, professor and student PWA, live dashboard, reports, appeals", 40, 60),
+    ("Local AI review", "Ollama / opencode review of each class, recommend-only", 60, 40),
+    ("Testing + demo", "unit / e2e tests, recorded demo class, evaluation (8/8)", 40, 60),
+    ("Presentation", "milestone reports, documentary video, slides", 40, 60),
+)
 DONOR = None
 NS = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main"}
 
@@ -66,7 +80,7 @@ def footer(slide, name: str) -> None:
 
 
 def header(slide, n: int, label: str, times: str) -> None:
-    set_text(slide, "Text 3", f"SLIDE {n} OF 5 · {label}")
+    set_text(slide, "Text 3", f"SLIDE {n} OF 6 · {label}")
     shape(slide, "Text 3").width = Inches(9)
     set_text(slide, "Text 4", times)
 
@@ -110,6 +124,14 @@ def slide_team(s) -> None:
     set_text(s, "Text 5", "AttendIQ — attendance that asks for proof", DARK)
     set_text(s, "Text 6", "Two classroom cameras and edge AI mark who is really in the room, for professors and "
                           "university students.", BODY)
+    fill(s, "Text 10", "Pair")
+    fill(s, "Text 11", f"{MEMBERS[0][0]} · {MEMBERS[0][1]}")
+    p2 = shape(s, "Text 11").text_frame.paragraphs[1]
+    p2.runs[0].text = f"{MEMBERS[1][0]} · "
+    p2.runs[0].font.color.rgb = BODY
+    r = p2.add_run()
+    r.text = MEMBERS[1][1]
+    r.font.size, r.font.name, r.font.color.rgb = Pt(12), "Times New Roman", RGBColor(0xB8, 0x54, 0x20)
     fill(s, "Text 14", "university professors taking attendance, and their students")
     fill(s, "Text 15", "roll call wastes time; check-in apps can be faked")
     grow(s, "Text 16", 0.75)
@@ -196,6 +218,15 @@ def slide_results(s) -> None:
     grow(s, "Text 15", 1.0)
     fill(s, "Text 15", "Our local AI reviewer (Qwen 3.5 9B) proposed 3 changes, e.g. jidan → present, Refat → absent. "
                        "We checked each against the video: all wrong. So the AI only recommends; people decide.")
+    for name, (who, _, part) in zip(("Text 18", "Text 19"), MEMBERS):
+        set_text(s, name, "", BODY)
+        p = shape(s, name).text_frame.paragraphs[0]
+        p.runs[0].text = f"{who}: "
+        p.runs[0].font.bold = True
+        r = p.add_run()
+        r.text = part
+        r.font.size, r.font.name, r.font.color.rgb = Pt(12), "Times New Roman", BODY
+    drop(s, "Text 20")
     fill(s, "Text 21", "a full 75-minute class with optical-zoom cameras and the real ESP32 door LED", color=DARK)
     footer(s, "Text 22")
     notes(s, "40 s. One number: 8 of 8 students judged correctly on our recorded demo class, on 4 runs. One "
@@ -203,8 +234,55 @@ def slide_results(s) -> None:
              "local LLM's proposals were wrong against the video, which is why it can only recommend.")
 
 
+def slide_contrib(s) -> None:
+    header(s, 5, "CONTRIBUTION", "3:30 – 4:00")
+    set_text(s, "Text 5", "Who did what")
+    keep = {"Shape 0", "Image 0", "Text 1", "Text 2", "Text 3", "Text 4", "Text 5"}
+    for sh in list(s.shapes):
+        if sh.name not in keep:
+            sh._element.getparent().remove(sh._element)
+    rows, cols = len(CONTRIB) + 2, 4
+    widths = (2.75, 5.6, 1.6, 1.6)
+    tbl_shape = s.shapes.add_table(rows, cols, Inches(0.889), Inches(2.0), Inches(sum(widths)), Inches(0.4 * rows))
+    tbl_shape.name = "Contribution table"
+    t = tbl_shape.table
+    for i, w in enumerate(widths):
+        t.columns[i].width = Inches(w)
+    head = ("Part of the project", "What it covers", MEMBERS[0][0].split()[-1], MEMBERS[1][0].split()[0])
+    body = [(a, w, f"{m} %", f"{f} %") for a, w, m, f in CONTRIB]
+    total_m = round(sum(c[2] for c in CONTRIB) / len(CONTRIB))
+    body.append(("Overall", "average of the parts above", f"{total_m} %", f"{100 - total_m} %"))
+    for r, values in enumerate((head, *body)):
+        t.rows[r].height = Inches(0.4)
+        for c, v in enumerate(values):
+            cell = t.cell(r, c)
+            cell.fill.solid()
+            last = r == rows - 1
+            cell.fill.fore_color.rgb = RGBColor(0x12, 0x27, 0x3D) if r == 0 else (
+                RGBColor(0xEA, 0xF0, 0xEF) if last else (RGBColor(0xFD, 0xFB, 0xF6) if r % 2 else RGBColor(0xF4, 0xF0, 0xE8)))
+            cell.margin_left = cell.margin_right = Inches(0.12)
+            cell.vertical_anchor = 3  # middle
+            p = cell.text_frame.paragraphs[0]
+            p.alignment = 2 if c >= 2 else 1  # centre the percentages
+            run = p.add_run()
+            run.text = v
+            run.font.name, run.font.size = "Times New Roman", Pt(13 if r == 0 else 12)
+            run.font.bold = r == 0 or c == 0 or last
+            run.font.color.rgb = RGBColor(0xF7, 0xF4, 0xEE) if r == 0 else (LABEL if c == 0 else BODY)
+    tbl = tbl_shape._element.graphic.graphicData.tbl
+    tbl.tblPr.set("bandRow", "0")
+    tbl.tblPr.set("firstRow", "0")
+    note = s.shapes.add_textbox(Inches(0.889), Inches(2.0 + 0.4 * rows + 0.15), Inches(sum(widths)), Inches(0.3))
+    note.text_frame.margin_left = 0
+    r = note.text_frame.paragraphs[0].add_run()
+    r.text = (f"{MEMBERS[0][0]} · {MEMBERS[0][1]}    |    {MEMBERS[1][0]} · {MEMBERS[1][1]}")
+    r.font.name, r.font.size, r.font.color.rgb = "Times New Roman", Pt(11), MUTED
+    notes(s, "30 s. Each says in one sentence what they built: the edge AI and backend, and the web portals, "
+             "testing and the demo. Percentages are our own estimate of the share of work.")
+
+
 def slide_screens(s) -> None:
-    header(s, 5, "DEMO SCREENSHOTS", "3:30 – 4:00")
+    header(s, 6, "DEMO SCREENSHOTS", "4:00 – 4:30")
     set_text(s, "Text 5", "The system at work")
     keep = {"Shape 0", "Image 0", "Text 1", "Text 2", "Text 3", "Text 4", "Text 5"}
     for sh in list(s.shapes):
@@ -241,7 +319,11 @@ def slide_screens(s) -> None:
 
 
 def main() -> None:
-    prs = Presentation(str(B / "s2.pptx"))
+    prs = Presentation(str(B / "s3.pptx"))
+    ids = prs.slides._sldIdLst
+    extra = ids[2]  # the extra copy -> slide 5 (contribution), before the screenshots
+    ids.remove(extra)
+    ids.insert(4, extra)
     s = list(prs.slides)
     global DONOR
     DONOR = s[0]
@@ -249,7 +331,8 @@ def main() -> None:
     slide_architecture(s[1])
     slide_demo(s[2])
     slide_results(s[3])
-    slide_screens(s[4])
+    slide_contrib(s[4])
+    slide_screens(s[5])
     prs.save(str(OUT))
     print("wrote", OUT, round(OUT.stat().st_size / 1e6, 1), "MB")
 

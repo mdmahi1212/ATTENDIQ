@@ -7,3 +7,5 @@ assets/
 *.jpg
 *.log
 audio_graph.txt
+my_voice/
+.tts-venv/

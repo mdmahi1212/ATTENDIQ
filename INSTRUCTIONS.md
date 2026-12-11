@@ -4,7 +4,8 @@ Kept up to date after every change. Short steps only. Setting up a brand-new lap
 Accounts and passwords are NOT written here (this repo is public): use the ones you already have.
 
 ## AI attendance review
-In **Admin → Settings → AI attendance review**, choose Off, Recommend, or Auto-apply and the **AI model**: a local Ollama model (`qwen2.5:3b` is the default: it fits the 6 GB GPU, ~10–15 s per class; the 9B models run mostly on the CPU and take minutes), or an **opencode** model (`opencode/big-pickle` and the other free `opencode/*` models are cloud: the class timeline with student IDs, statuses and times, no names or images, leaves the laptop; `ollama/*` through opencode stays local; "Other opencode model…" takes any id from `opencode models`). The review runs in its own **ai-review** window (`scriptsun-ai-review.ps1`, started by `start-classroom.ps1` and the video demo), so it finishes after class. AI findings are in **Admin → AI review**. Auto-apply is limited to eligible high-confidence corrections (minimum 98%); manual, appealed, excused, left-early, and locked records are protected.
+In **Admin → Settings → AI attendance review**, choose Off, Recommend, or Auto-apply and the **AI model**: a local Ollama model (`qwen2.5:3b` is the default: it fits the 6 GB GPU, ~10–15 s per class; the 9B models run mostly on the CPU and take minutes), or an **opencode** model (`opencode/big-pickle` and the other free `opencode/*` models are cloud: the class timeline with student IDs, statuses and times, no names or images, leaves the laptop; `ollama/*` through opencode stays local; "Other opencode model…" takes any id from `opencode models`). The review runs in its own **ai-review** window (`scripts
+un-ai-review.ps1`, started by `start-classroom.ps1` and the video demo), so it finishes after class. AI findings are in **Admin → AI review**. Auto-apply is limited to eligible high-confidence corrections (minimum 98%); manual, appealed, excused, left-early, and locked records are protected.
 
 ---
 
@@ -193,6 +194,7 @@ Periodic checks follow the one-minute server tick (with stable room-count sample
 | Remove demo / test classes | `powershell -ExecutionPolicy Bypass -File scripts\reset-demo.ps1` (type `RESET`) |
 | Milestone PDF again | `python scripts\make-milestone-pdf.py` â†’ `docs\AttendIQ-Milestone-Report.pdf` |
 | Documentary video (16:9, ~3.5 min) | `cd documentary; python make.py` → `documentary\AttendIQ_documentary.mp4` (see `documentary\README.md`) |
+| Documentary, 1:30 cut (same scenes, short script) | `cd documentary; $env:DOC_CUT='short'; python tts.py; python make.py` → `documentary\AttendIQ_documentary_90s.mp4` |
 | Web tests | `cd apps\web; npm.cmd run lint; npm.cmd run typecheck; npm.cmd test` |
 | Edge tests | `cd apps\edge; .\.venv\Scripts\python.exe -m pytest -q` |
 

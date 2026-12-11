@@ -14,15 +14,17 @@ from engine import BH, BW, Glow, Scene, Spr, Str
 import props as P
 
 D = Path(__file__).parent
-LEAD, TAIL = 0.45, 0.6
+SHORT = __import__("os").environ.get("DOC_CUT") == "short"
+VOICE = D / ("voice_short" if SHORT else "voice")  # the 1:30 cut is read by the two team voices
+LEAD, TAIL = (0.25, 0.35) if SHORT else (0.45, 0.6)
 SCR = D / "assets"
 VID = {"door": str(D.parent / "demo/videos/door.mp4"), "room": str(D.parent / "demo/videos/room.MOV"),
        "lgate": str(SCR / "live_gate.mp4"), "lroom": str(SCR / "live_inside.mp4")}
 ORANGE = (196, 84, 18)
 
 
-def words(sid: str) -> list[dict]:
-    return json.loads((D / "voice" / f"{sid}.json").read_text(encoding="utf-8"))
+def words(sid: str, voice: Path | None = None) -> list[dict]:
+    return json.loads(((voice or VOICE) / f"{sid}.json").read_text(encoding="utf-8"))
 
 
 def voice_len(sid: str) -> float:
@@ -33,11 +35,21 @@ def voice_len(sid: str) -> float:
 def at(sid: str):
     ws = words(sid)
 
+    def find(wl: list[dict], word: str, n: int) -> float | None:
+        hits = [w["t"] for w in wl if w["w"].lower().strip(".,?!:’'") == word.lower()]
+        return hits[n] if len(hits) > n else None
+
     def f(word: str, n: int = 0) -> float:
-        hits = [w["t"] for w in ws if w["w"].lower().strip(".,?!:’'") == word.lower()]
-        if len(hits) <= n:
+        t = find(ws, word, n)
+        if t is None and SHORT:
+            # The short script dropped this word: keep the animation at the same point of the scene as in the long cut.
+            long = words(sid, D / "voice")
+            lt = find(long, word, n)
+            if lt is not None:
+                t = lt / (long[-1]["t"] + long[-1]["d"]) * (ws[-1]["t"] + ws[-1]["d"])
+        if t is None:
             raise KeyError(f"{sid}: '{word}' #{n}")
-        return hits[n] + LEAD
+        return t + LEAD
     return f
 
 

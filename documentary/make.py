@@ -15,7 +15,7 @@ import imageio_ffmpeg
 import numpy as np
 
 from engine import FPS, H, W, Spr, camera, caption_sprite, chunk, key_index, overlay, render_scene
-from scenes import BUILD, LEAD, TAIL, voice_len, words
+from scenes import BUILD, LEAD, SHORT, TAIL, VOICE, voice_len, words
 from script import SCENES
 
 D = Path(__file__).parent
@@ -31,7 +31,20 @@ KEYS = {"roll", "proxies", "classroom", "prove", "phones", "door", "room", "lapt
 NO_CAPS_AFTER = {"result": "AttendIQ"}  # the title card says it
 
 
+TARGET_S = 90.0  # the short cut is exactly 1:30 (user decision 2026-12-11)
+HOLD_S = 1.6
+
+
 def durations() -> list[float]:
+    if SHORT:
+        # Spread the time left after the voice evenly as breathing room after each scene, to land on exactly 1:30.
+        base = sum(voice_len(s) for s, _ in SCENES) + LEAD * len(SCENES) + HOLD_S
+        tail = (TARGET_S - base) / len(SCENES)
+        if tail < 0.2:
+            raise SystemExit(f"narration too long for {TARGET_S:.0f}s: {base:.1f}s before gaps (shorten or speed up)")
+        d = [voice_len(s) + LEAD + tail for s, _ in SCENES]
+        d[-1] += HOLD_S
+        return d
     d = [voice_len(s) + LEAD + TAIL for s, _ in SCENES]
     d[-1] += HOLD
     return d
@@ -100,7 +113,7 @@ def mix_audio(starts: list[float], total: float, sfx: Path) -> Path:
     subprocess.run([sys.executable, str(D / "music.py"), f"{total + 1:.1f}", str(D / "music.wav")], check=True)
     ins, fc, labels = [], [], []
     for k, (sid, _) in enumerate(SCENES):
-        ins += ["-i", str(D / "voice" / f"{sid}.mp3")]
+        ins += ["-i", str(next(p for p in (VOICE / f"{sid}.wav", VOICE / f"{sid}.mp3") if p.exists()))]
         ms = int((starts[k] + LEAD) * 1000)
         fc.append(f"[{k}:a]aresample={SR},aformat=channel_layouts=stereo,adelay={ms}|{ms}[v{k}]")
         labels.append(f"[v{k}]")
@@ -157,7 +170,7 @@ def main() -> None:
     enc.stdin.close()
     enc.wait()
     audio = mix_audio(starts, total, sfx_track(scenes, starts, total))
-    out = D / "AttendIQ_documentary.mp4"
+    out = D / ("AttendIQ_documentary_90s.mp4" if SHORT else "AttendIQ_documentary.mp4")
     ff(["-i", str(vid), "-i", str(audio), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy",
         "-shortest", "-movflags", "+faststart", str(out)])
     print("done", out)

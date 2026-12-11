@@ -19,13 +19,13 @@ from pptx.util import Inches, Pt
 HERE = Path(__file__).parent
 B = HERE / "build"
 VIDEO = HERE.parent / "documentary" / "AttendIQ_documentary_90s.mp4"
-OUT = HERE / "AttendIQ_final_presentation.pptx"
+OUT = HERE / (__import__("sys").argv[1] if len(__import__("sys").argv) > 1 else "AttendIQ_final_presentation.pptx")
 DARK, BODY, LABEL, MUTED = RGBColor(0x1F, 0x2A, 0x37), RGBColor(0x3A, 0x46, 0x51), RGBColor(0x1F, 0x4E, 0x5A), \
     RGBColor(0x5B, 0x66, 0x70)
 TITLE = "AttendIQ"
 # (name, student id, short part) - the student id in [brackets] is still to be filled in by the team
-MEMBERS = (("Mohammad Mahi Imran Tushar", "24013610", "edge AI, cameras + MQTT, rule engine"),
-           ("Fahimur Rahman", "[Student ID]", "web portals, testing + demo class, video + slides"))
+MEMBERS = (("Mohammad Mahi Imran Tushar", "24013610", "architecture design, edge AI workflow, implementation, system engineering"),
+           ("Fahimur Rahman", "[Student ID]", "project idea, problem research, demo class + testing, video + slides"))
 DONOR = None
 NS = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main"}
 
@@ -210,16 +210,20 @@ def slide_results(s) -> None:
     for name, (who, _, part) in zip(("Text 18", "Text 19"), MEMBERS):
         set_text(s, name, "", BODY)
         p = shape(s, name).text_frame.paragraphs[0]
-        p.runs[0].text = f"{who}: "
+        p.runs[0].text = f"{who.split()[-1] if who.startswith('Mohammad') else who.split()[0]}: "
         p.runs[0].font.bold = True
         r = p.add_run()
         r.text = part
         r.font.size, r.font.name, r.font.color.rgb = Pt(12), "Times New Roman", BODY
+    grow(s, "Text 18", 0.5)  # Tushar's part takes two rows; the next lines move down
+    shape(s, "Text 18").top = Inches(4.40)
+    shape(s, "Text 19").top = Inches(4.93)
+    shape(s, "Text 20").top = Inches(5.21)
     p = shape(s, "Text 20").text_frame.paragraphs[0]  # template's "Solo: ..." line -> the shared part
-    p.runs[0].text = "Both, equally: "
+    p.runs[0].text = "Both: "
     p.runs[0].font.bold = True
     r = p.add_run()
-    r.text = "idea, 7-layer architecture, attendance rules"
+    r.text = "attendance rules, checking the demo results, final presentation"
     r.font.size, r.font.name, r.font.color.rgb = Pt(12), "Times New Roman", BODY
     fill(s, "Text 21", "a full 75-minute class with optical-zoom cameras and the real ESP32 door LED", color=DARK)
     footer(s, "Text 22")

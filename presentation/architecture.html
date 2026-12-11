@@ -1,0 +1,171 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AttendIQ architecture</title>
+<!-- Source of the deck's architecture slide. Screenshot: presentation/build.mjs renders it to presentation/build/architecture.png -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;font-family:"Segoe UI",system-ui,sans-serif;color:#1f2937;background:#fff;padding:14px 16px;font-size:10.5px;line-height:1.32}
+h1{font-size:19px;font-weight:700;display:flex;align-items:baseline;gap:10px}
+h1 small{font-size:11px;font-weight:400;color:#6b7280}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.key{display:flex;gap:14px;font-size:10.5px;color:#374151;align-items:center}
+.new{display:inline-block;background:#facc15;color:#422006;font-weight:700;font-size:8.5px;padding:1px 5px;border-radius:4px;letter-spacing:.3px}
+.grid{display:grid;grid-template-columns:150px 1fr 250px 180px;gap:8px;height:478px}
+.col{border:1px solid #d1d5db;border-radius:10px;padding:8px;background:#f9fafb;position:relative}
+.col>h2{font-size:12.5px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:9px;font-weight:500;color:#6b7280;background:#eef0f3;border-radius:4px;padding:1px 6px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:7px;padding:5px 7px;margin-bottom:6px;position:relative}
+.card b{display:block;font-size:11px;margin-bottom:1px}
+.card .n{position:absolute;top:-6px;right:6px}
+.t-g b{color:#15803d}.t-b b{color:#1d4ed8}.t-o b{color:#c2410c}.t-r b{color:#be123c}.t-p b{color:#7e22ce}
+.c-g{border-top:3px solid #22c55e}.c-b{border-top:3px solid #3b82f6}.c-p{border-top:3px solid #a855f7}.c-o{border-top:3px solid #f59e0b}.c-r{border-top:3px solid #e11d48}
+.muted{color:#6b7280}.chg{background:#fefce8}
+.pipe{border-radius:9px;padding:6px;margin-bottom:6px}
+.pipe h3{font-size:11.5px;margin-bottom:5px}
+.door{background:#eff6ff;border:1px solid #bfdbfe}.door h3{color:#1d4ed8}
+.room{background:#f0fdf4;border:1px solid #bbf7d0}.room h3{color:#15803d}
+.row{display:flex;gap:6px;align-items:stretch;margin-bottom:5px}
+.row .card{margin:0;flex:1}
+.arr{align-self:center;color:#9ca3af;font-size:10px}
+.ev{display:flex;flex-direction:column;gap:4px;justify-content:center;width:150px}
+.ev span{font-family:Consolas,monospace;font-size:8.6px;border:1px solid #16a34a;border-radius:10px;padding:2px 6px;text-align:center;background:#fff;color:#14532d}
+.door .ev span{border-color:#2563eb;color:#1e3a8a}
+.gal{background:#fef9c3;border:1px solid #fde047;border-radius:7px;padding:3px 8px;margin:0 0 6px;font-size:10px}
+.edge{display:grid;grid-template-columns:1fr 150px;gap:8px}
+.up{background:#f3f4f6;border:1px solid #d1d5db;border-radius:9px;padding:6px}
+.up h4{text-align:center;font-size:11px;margin-bottom:4px}
+.down{text-align:center;color:#9ca3af;font-size:9px;margin:-3px 0 2px}
+.ai{background:#f5f3ff;border-color:#c4b5fd}
+.cloud{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cloud .card{margin:0}
+.priv{border:1px dashed #fb923c;border-radius:7px;padding:5px 7px;background:#fff7ed;margin-top:6px;color:#9a3412}
+.core{margin-top:8px;border:1.5px solid #f59e0b;border-radius:10px;background:#fffbeb;padding:8px 10px}
+.core h2{font-size:12.5px;margin-bottom:6px;display:flex;justify-content:space-between}
+.crow{display:grid;grid-template-columns:200px 200px 200px 1fr 170px;gap:8px}
+.rule{background:#fff;border:1px solid #e5e7eb;border-top:3px solid #f59e0b;border-radius:7px;padding:5px 8px;position:relative}
+.rule b.h{color:#c2410c;font-size:11px}
+.rule div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #f1f5f9;padding:2px 0}
+.rule div:last-child{border:0}
+.pill{display:inline-block;border-radius:9px;padding:1px 7px;font-family:Consolas,monospace;font-size:9px;margin:2px 2px 0 0;border:1px solid}
+.tl{margin-top:12px;position:relative;height:74px}
+.tl .line{position:absolute;left:90px;right:20px;top:44px;height:2px;background:#374151}
+.tl .seg1{position:absolute;left:142px;width:150px;top:40px;height:10px;background:#bbf7d0}
+.tl .seg2{position:absolute;left:292px;width:300px;top:40px;height:10px;background:#fde68a}
+.tl .m{position:absolute;top:0;text-align:center;transform:translateX(-50%);font-size:9.5px;width:140px}
+.tl .m b{display:block;font-size:10.5px}
+.tl .m:after{content:"";position:absolute;left:50%;top:36px;width:2px;height:14px;background:#374151}
+.tl .lab{position:absolute;left:0;top:36px;font-weight:700;font-size:10.5px}
+.foot{text-align:center;color:#15803d;font-size:10px;margin-top:6px}
+</style></head><body>
+<div class="top">
+  <h1>AttendIQ — smart attendance (AIoT) · system architecture <small>Cisco 7-layer IoT model · updated December 2026</small></h1>
+  <div class="key"><span><span class="new">NEW</span> changed since Milestone 2</span><span>L1–L7 = Cisco layers</span></div>
+</div>
+<div class="grid">
+  <!-- (a) Sensing -->
+  <div class="col"><h2>(a) Sensing <span class="tag">L1</span></h2>
+    <div class="card c-b t-b chg"><span class="n new">NEW</span><b>Door camera</b>Phone #1 · IP Webcam · MJPEG<br>inside, front corner,<br><b style="display:inline;color:inherit">aimed at the door</b></div>
+    <div class="card c-g t-g chg"><span class="n new">NEW</span><b>Room camera</b>Phone #2 · front of the room, facing the seats · exit line in view</div>
+    <div class="card c-g t-g"><b>ESP32 LED</b>green = marked<br>red = please verify</div>
+    <div class="card c-p t-p"><b>Student phone</b>installed PWA · front camera, GPS, seat tap / room QR</div>
+  </div>
+  <!-- (b) Edge -->
+  <div class="col" style="background:#fff"><h2>(b) Edge node · classroom laptop (RTX 3060 GPU) <span class="muted" style="font-weight:400;font-style:italic;font-size:10px;margin-left:8px;flex:1">only small events leave the room — never video</span><span class="tag">L2–L3 · edge / fog</span></h2>
+    <div class="edge"><div>
+      <div class="pipe door"><h3>Door pipeline — who entered</h3>
+        <div class="row">
+          <div class="card t-b"><b>SCRFD faces</b>≥ 40 px · score ≥ 0.5</div><span class="arr">▶</span>
+          <div class="card t-b"><b>Passive anti-spoof</b>liveness.onnx ≥ 0.30</div><span class="arr">▶</span>
+          <div class="card t-b"><b>Dual embedding</b>ArcFace buffalo_l + glintr100</div><span class="arr">▶</span>
+          <div class="card t-b"><b>Identity vote</b>cos ≥ 0.40 (v2 0.45) · lead ≥ 0.08 · 2 crops agree or 1 crop ≥ 0.50</div><span class="arr">▶</span>
+          <div class="ev"><span>GATE_ENTRY_RECOGNISED</span></div>
+        </div>
+        <div class="row">
+          <div class="card t-b"><b>YOLO11x + BoT-SORT body tracks</b>one track = one walk-in · body ≥ 1 s with no face → unknown entry</div><span class="arr">▶</span>
+          <div class="card t-b"><b>Entry line</b>crossing gives IN / OUT</div><span class="arr">▶</span>
+          <div class="ev"><span>GATE_ENTRY_UNKNOWN</span></div>
+        </div>
+      </div>
+      <div class="gal"><b>Session gallery</b> — this section's students only · v1 + v2 face vectors · loaded at class start · RAM only, wiped at end</div>
+      <div class="pipe room"><h3>Room pipeline — how many, who is here, who left</h3>
+        <div class="row">
+          <div class="card t-g"><b>Tiled face search</b>2×2 tiles · ≥ 40 px</div><span class="arr">▶</span>
+          <div class="card t-g"><b>Gallery match</b>3 hits over ≥ 8 s · 2 faces = 1 student → ignore</div><span class="arr">▶</span>
+          <div class="card t-g chg"><span class="n new">NEW</span><b>Presence log every 5 s</b>face or named body seen → timestamp</div><span class="arr">▶</span>
+          <div class="ev"><span>ROOM_SEEN</span><span>ROOM_UNKNOWN_FACE</span></div>
+        </div>
+        <div class="row">
+          <div class="card t-g"><b>YOLO11x persons</b>seat ROI · every 3 s</div><span class="arr">▶</span>
+          <div class="card t-g"><b>Count smoothing</b>median 10 · stable 60 s + face floor</div><span class="arr">▶</span>
+          <div class="card t-g chg"><span class="n new">NEW</span><b>Final room check</b>last minute · P90 · names everyone it counts</div><span class="arr">▶</span>
+          <div class="ev"><span>OCCUPANCY_UPDATED → C</span><span>final check → API</span></div>
+        </div>
+        <div class="row">
+          <div class="card t-g"><b>BoT-SORT + ReID</b>bodies named by faces</div><span class="arr">▶</span>
+          <div class="card t-g"><b>Exit line + 20 s</b>walks out → wait 20 s · doubt → unnamed</div><span class="arr">▶</span>
+          <div class="card t-g chg"><span class="n new">NEW</span><b>Wrong-name check</b>face seen in room ≤ 15 s after → exit not theirs</div><span class="arr">▶</span>
+          <div class="ev"><span>GATE_PERSON_OUT</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="up"><h4>Event uplink</h4>
+      <div class="card"><b>① SQLite outbox</b>every event first · keeps timestamps · replays after Wi-Fi outage</div><div class="down">▼</div>
+      <div class="card"><b>② MQTT publish</b>Mosquitto · QoS 1 · gate · room · heartbeat 15 s</div><div class="down">▼</div>
+      <div class="card"><b>③ Live AI view</b>:8090 · boxes + names · local only, nothing stored</div><div class="down">▼</div>
+      <div class="card ai t-p chg"><span class="n new">NEW</span><b>④ Local AI review</b>after class, own window · Ollama <b style="display:inline">qwen2.5:3b</b> on the GPU or an opencode model · recommends (auto-apply ≥ 0.98 optional)</div>
+    </div></div>
+  </div>
+  <!-- (c) Cloud -->
+  <div class="col"><h2>(c) Cloud backend <span class="tag">L4–L6</span></h2>
+    <div class="cloud">
+      <div class="card c-o t-o"><b>Ingest worker</b>MQTT subscriber · batched POST · device key</div>
+      <div class="card c-o t-o"><b>Face API</b>FastAPI + InsightFace · stateless · no DB keys</div>
+      <div class="card c-o t-o"><b>Next.js API (Vercel)</b>/api/edge/v1/events · /api/verify · /enroll</div>
+      <div class="card c-o t-o"><b>Realtime</b>table changes → open dashboards</div>
+      <div class="card c-o t-o"><b>Supabase Postgres</b>pgvector · PostGIS · RLS on every table</div>
+      <div class="card c-o t-o"><b>Web Push</b>VAPID · on notification insert · in-app inbox</div>
+    </div>
+    <div class="card c-o t-o" style="margin-top:6px"><b>Rule engine (SQL)</b>session_tick() via pg_cron every minute: C vs V check, status rules · finalize_session() applies the leave rules</div>
+    <div class="priv"><b>Privacy by design</b><br>no video uploaded · faces kept only as embeddings · verify frames never stored · AI review sees IDs + times, no names or images</div>
+  </div>
+  <!-- (d) Apps -->
+  <div class="col"><h2>(d) Apps <span class="tag">L6–L7</span></h2>
+    <div class="card c-r t-r"><b>Professor dashboard</b>live roster · C vs V · room map · alerts · start recheck</div>
+    <div class="card c-r t-r chg"><span class="n new">NEW</span><b>Class report</b>presence timeline per student + "what happened" event log</div>
+    <div class="card c-r t-r"><b>Student PWA</b>"verify now" · my attendance · appeals</div>
+    <div class="card c-r t-r chg"><span class="n new">NEW</span><b>Admin portal</b>courses · devices · reports · demo classes · AI review settings</div>
+    <div class="card c-r t-r"><b>Audit &amp; appeals</b>every manual change logged by DB trigger</div>
+  </div>
+</div>
+<!-- (e) Core idea -->
+<div class="core"><h2>(e) Core idea: no single signal decides attendance <span class="tag">multi-evidence fusion</span></h2>
+  <div class="crow">
+    <div class="card c-b t-b"><b>① Door identity</b>face vote at the door → who entered, and when</div>
+    <div class="card c-g t-g"><b>② Room evidence</b>count C · seen every 5 s · exits OUT · final check names</div>
+    <div class="card c-p t-p"><b>③ Phone self-verify</b>1:1 face ≥ 0.45 + liveness + seat tap or rotating QR (20 s)</div>
+    <div class="rule"><span class="new" style="position:absolute;top:-6px;right:8px">NEW</span><b class="h">Rule engine — how a student who disappears is judged</b>
+      <div><span><b>Seen again later</b> (door, room camera or phone)</span><span>→ stays <b>present</b></span></div>
+      <div><span><b>Gone, with proof</b>: walk-out ≤ 2 min after last sighting, or final check named all N</span><span style="color:#be123c">→ <b>absent</b> · left_no_return</span></div>
+      <div><span><b>Gone, no proof</b> (head down, camera blocked)</span><span>→ <b>needs_review</b></span></div>
+      <div><span><b>Exit name proven wrong</b> (face in room ≤ 15 s after)</span><span>→ exit ignored</span></div>
+      <div><span>Marked at door/phone but <b>never seen in the room</b></span><span>→ flag unconfirmed</span></div>
+    </div>
+    <div><b>Per-student result</b><br>
+      <span class="pill" style="border-color:#16a34a;color:#15803d;background:#dcfce7">present</span><span class="pill" style="border-color:#ca8a04;color:#854d0e;background:#fef9c3">late</span><span class="pill" style="border-color:#e11d48;color:#9f1239;background:#ffe4e6">absent</span><br>
+      <span class="pill" style="border-color:#e11d48;color:#9f1239;background:#ffe4e6">left_early</span><span class="pill" style="border-color:#7c3aed;color:#5b21b6;background:#ede9fe">excused</span><br>
+      <b style="display:block;margin-top:5px">flags</b>
+      <span class="pill" style="border-color:#475569;color:#334155">unconfirmed</span><span class="pill" style="border-color:#475569;color:#334155">left_no_return</span><br>
+      <span class="pill" style="border-color:#ca8a04;color:#854d0e;background:#fef9c3">needs_review</span>
+    </div>
+  </div>
+  <div class="tl"><span class="lab">Class timeline</span><div class="line"></div><div class="seg1"></div><div class="seg2"></div>
+    <div class="m" style="left:142px"><b>T0</b>door + room marks</div>
+    <div class="m" style="left:292px"><b>T0 + 10 min</b>present ≤ here</div>
+    <div class="m" style="left:592px"><b>T0 + 30 min</b>late ≤ here</div>
+    <div class="m" style="left:960px"><b>T_end − 5 min</b>count ≠ marked → prof alert</div>
+    <div class="m" style="left:1140px"><b>≈ T_end − 50 s</b>final check (names all)</div>
+    <div class="m" style="left:1340px"><b>T_end</b>finalize + AI review</div>
+    <div class="m" style="left:1500px"><b>+ 48 h</b>locked</div>
+  </div>
+  <div class="foot">room camera logs every student every 5 s for the whole class · C vs V mismatch → "verify now" push · optional recheck → non-verifiers left_early</div>
+</div>
+</body></html>

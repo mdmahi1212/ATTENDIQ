@@ -376,21 +376,22 @@ def s_results(prs) -> None:
         [("A real room needs optical-zoom cameras and a GPU laptop: an expensive setup for a whole university.",
           {})],
     ], size=11, spacing=6, ico="TriangleAlert")
-    card(s, rx, 1.5, rw, 2.3, "What the AI got wrong, and what we fixed", [
+    card(s, rx, 1.5, rw, 2.12, "What the AI got wrong, and what we fixed", [
         b("Qwen (our agent): ", "as a small local model it sometimes gave wrong suggestions (e.g. jidan → present) "
                                 "or broken output. So it only summarises and recommends: no admin power."),
         b("Swapped body tracks: ", "an exit was blamed on the wrong student (Fahad absent when Nahid left). Fixed: "
                                    "the face must confirm the body, unclear exits go to review."),
         b("Hidden faces: ", "caps and turned heads beat the door camera. Fixed: the room camera checks every 5 s."),
     ], size=10.5, spacing=3, ico="ShieldCheck")
-    card(s, rx, 3.98, rw, 2.44, "Who did what", [
+    card(s, rx, 3.8, rw, 2.62, "Who did what", [
         b("Tushar: ", "Cisco 7-layer architecture; edge AI (face recognition, YOLO counting, BoT-SORT exit "
                       "tracking); MQTT ingest + offline outbox; FastAPI face service; Supabase schema, RLS + SQL "
                       "rule engine; Next.js API routes (edge events, verify, enroll) + live professor dashboard and "
                       "class report; local Qwen AI review; live AI view; simulator + tests; documentary video"),
         b("Fahimur: ", "project idea; Next.js admin, professor + student portals; PWA + Web Push; login + appeals; "
-                       "MediaPipe liveness + face enrollment; room QR, GPS + seat tap; ESP32 door LED; camera setup + "
-                       "demo class recording; ground-truth checks; slides"),
+                       "MediaPipe liveness + face enrollment; room QR, GPS + seat tap; notification inbox; reports + "
+                       "CSV/PDF export; Playwright end-to-end tests; ESP32 door LED; camera setup + demo class "
+                       "recording; ground-truth checks; slides"),
     ], size=10.5, spacing=5, ico="Users")
     box(s, lx, 6.55, rx + rw - lx, 0.42, fill=TINT, line=None)
     text(s, lx + 0.28, 6.55, rx + rw - lx - 0.5, 0.42, [[("Next step  ", {"bold": True, "color": INDIGO}),

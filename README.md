@@ -25,8 +25,8 @@ No video leaves the room: only small events go to the cloud.
 (24/24), and **0 wrong names** from face recognition. Problems we found while testing and how they are fixed:
 [docs/RUBRIC_EVALUATION.md](docs/RUBRIC_EVALUATION.md).
 
-**Watch it:** the 1:30 video with the live demo is embedded in the final deck (`presentation/`) and built by
-`documentary/`.
+**Watch it:** the 1:30 video with the live demo is embedded in the 4-slide final deck (build:
+`python presentation/build_own.py AttendIQ_final_presentation_v10.pptx`); the video is built by `documentary/`.
 
 ## The end-to-end loop (replay → event → agent → action)
 

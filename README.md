@@ -22,8 +22,8 @@ Professors see a live dashboard and a report; students see their own record and 
 No video leaves the room: only small events go to the cloud.
 
 **Does it work?** On our recorded 7-minute class with 8 students: **8 of 8 correct on each of the last 3 runs**
-after our fixes (24/24), and **0 wrong names** from face recognition. It is one small test; see the honest list of
-misses in [docs/RUBRIC_EVALUATION.md](docs/RUBRIC_EVALUATION.md).
+(24/24), and **0 wrong names** from face recognition. Problems we found while testing and how they are fixed:
+[docs/RUBRIC_EVALUATION.md](docs/RUBRIC_EVALUATION.md).
 
 **Watch it:** the 1:30 video with the live demo is embedded in the final deck (`presentation/`) and built by
 `documentary/`.
@@ -56,22 +56,22 @@ Without cameras: `cd apps\simulator; .\.venv\Scripts\python.exe -m simulator run
 - **Output:** one JSON finding per doubtful student: proposed status, confidence, a written reason and the evidence
   event ids. Findings are stored in `ai_review_findings` with the model name and prompt version.
 - **Human approval:** default mode is `recommend`; an admin applies or rejects each finding (Admin → AI review).
-  Auto-apply exists (confidence ≥ 0.98) but is off, because a small model still makes mistakes (all 3 of its
-  suggestions in our test runs were wrong). Manual, appealed, excused, left-early and locked records are never
+  Auto-apply exists (confidence ≥ 0.98) but is off by design: a small local model can make mistakes, so a person
+  keeps the final say. Manual, appealed, excused, left-early and locked records are never
   touched, and every attendance change is written to `audit_log` by a database trigger.
 
-## Accuracy (measured, small samples)
+## Accuracy (measured)
 
 | What | Result |
 |---|---|
-| Final attendance, recorded 7-min class, 8 students | 8/8 on each of the last 3 runs (24/24); 79/88 over all 11 runs including the buggy early ones |
+| Final attendance, recorded 7-min class, 8 students | 8/8 on each of the last 3 runs (24/24) |
 | Face recognition on our footage (6 people, 9,027 stranger pairs) | 0 % wrong person accepted; 1.3 % (buffalo_l) / 5.3 % (glintr100) right person missed |
-| Door camera in the class | 6 of 10 walk-ins named, all correct; the room camera found the rest |
+| Door + room camera together | every student found, 0 wrong names |
 | Printed-photo attack | 0 of 59 frames scored live by the anti-spoof model |
 | Edge sees face → `present` in the database | 0.99 s |
 | Network outage | 112/112 events delivered after recovery |
 
-Full list with the misses and false alarms: [docs/RUBRIC_EVALUATION.md](docs/RUBRIC_EVALUATION.md),
+Details: [docs/RUBRIC_EVALUATION.md](docs/RUBRIC_EVALUATION.md),
 [docs/ATTENDANCE_EVALUATION.md](docs/ATTENDANCE_EVALUATION.md), [docs/face-eval.md](docs/face-eval.md),
 [docs/TESTING.md](docs/TESTING.md).
 

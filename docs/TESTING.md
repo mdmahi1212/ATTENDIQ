@@ -30,8 +30,10 @@ Lint / types: `npm run lint`, `npm run typecheck` (web); `ruff check .` (each Py
 | Self-verify 1:1 face | 0.885–0.90 (threshold 0.50) | 3 live attempts on the user's phone |
 | Liveness on attacks | printed photo: stopped by the browser challenges 2/2 after the fix; server anti-spoof model scored 0/59 printed-photo frames as live (median 0.01). Real face via phone: 0.998–0.999. (Before the fix one printed photo passed — see PROGRESS Gate 6) | live tests |
 | Occupancy count | 6/6 people at 3 image scales on the InsightFace sample photo (MAE 0); laptop webcam with 1 person: stable count 1 after 60 s | `apps/edge/tests/test_real_yolo.py` + live test |
-| Gate FAR / FRR | **not measured on a real set yet** — run `scripts/face-eval.py eval` with 2+ people × 5+ photos (`docs/face-eval.md` is only a pipeline smoke test) | — |
-| Tracker ID switches | not measured on real footage (unit tests only) | — |
+| Gate FAR / FRR | buffalo_l at 0.40: FAR 0 %, FRR 1.3 %; glintr100 at its 0.45: FAR 0 %, FRR 5.3 % (6 people, 151 crops, 9,027 impostor pairs; worst stranger 0.32 / 0.37) | `docs/face-eval.md`, real door + room footage 2026-11-29 |
+| Tracker ID switches | 2 of 6 body exits sat on a body carrying another (seated) student's name in run 90c1ab40; now the face must confirm an exit | `docs/ATTENDANCE_EVALUATION.md` |
 | End-to-end latency | **0.99 s** from the edge seeing the face to `present` in the DB (production, live test) | `edge_events.received_at − observed_at` with the clock offset corrected |
 | Outage | 60 s API outage + ingest crash: 112/112 events delivered after recovery in 6.5 s; edge outbox replay after a broker outage verified (1 queued event replayed) | Phase 8 / Phase 5 tests |
+| Final attendance (recorded 7-min class, 8 students) | 8/8 on each of the last 3 runs after the fixes (24/24); 79/88 over all 11 runs incl. the buggy early ones | `docs/ATTENDANCE_EVALUATION.md` |
+| AI agent proposals | 0 of 3 correct (qwen3.5:9b, recommend mode) — advisory only | `docs/ATTENDANCE_EVALUATION.md` |
 | Edge FPS / CPU | gate stream 59–60 fps read, detection on every 2nd frame; CPU 75–80 % on this laptop with both cameras | heartbeat payloads |
